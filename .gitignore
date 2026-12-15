@@ -13,3 +13,6 @@
 *.jks
 *.keystore
 keystore.properties
+
+# เครื่องมือ preview ในเครื่อง
+/.claude/

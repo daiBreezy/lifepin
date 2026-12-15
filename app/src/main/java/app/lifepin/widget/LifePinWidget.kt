@@ -33,7 +33,9 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
@@ -74,28 +76,46 @@ private fun WidgetContent(items: List<ItemEntity>) {
     val size = LocalSize.current
     val count = widgetItemCount(size.width.value, size.height.value)
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(24.dp)
-            .padding(12.dp),
-    ) {
-        Column(modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
-            if (items.isEmpty()) {
-                Text(
-                    text = context.getString(R.string.widget_empty),
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
-                )
-            }
-            items.take(count).forEach { item ->
-                ItemLine(context, item)
-                Spacer(GlanceModifier.height(4.dp))
+    // กว้างพอ (4 ช่อง) วางปุ่มไมค์ไว้ด้านขวาเพื่อไม่กินความสูงของรายการ แคบ (2 ช่อง) วางไว้ด้านล่าง
+    val micOnSide = size.width.value >= 200f
+    val rootModifier = GlanceModifier
+        .fillMaxSize()
+        .appWidgetBackground()
+        .background(GlanceTheme.colors.widgetBackground)
+        .cornerRadius(24.dp)
+        .padding(12.dp)
+
+    if (micOnSide) {
+        Row(modifier = rootModifier) {
+            ItemsList(context, items, count, GlanceModifier.defaultWeight().fillMaxHeight())
+            Spacer(GlanceModifier.width(8.dp))
+            Column(
+                modifier = GlanceModifier.fillMaxHeight(),
+                verticalAlignment = Alignment.Bottom,
+            ) { MicButton(context) }
+        }
+    } else {
+        Column(modifier = rootModifier) {
+            ItemsList(context, items, count, GlanceModifier.defaultWeight().fillMaxWidth())
+            Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                MicButton(context)
             }
         }
-        Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-            MicButton(context)
+    }
+}
+
+@Composable
+private fun ItemsList(context: Context, items: List<ItemEntity>, count: Int, modifier: GlanceModifier) {
+    Column(modifier = modifier) {
+        if (items.isEmpty()) {
+            Text(
+                text = context.getString(R.string.widget_empty),
+                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
+            )
+        }
+        items.take(count).forEach { item ->
+            ItemLine(context, item)
+            Spacer(GlanceModifier.height(4.dp))
         }
     }
 }

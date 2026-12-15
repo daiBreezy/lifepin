@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LifePin — design mockup</title>
+<style>
+  :root { --accent:#3DF5B0; --on-accent:#00382A; }
+  .dark  { --bg:#000; --surface:#111; --text:#EDEDED; --muted:#EDEDED99; --wbg:#1D1B20; --wtext:#E6E0E9; --wprimary:#D0BCFF; --wonprimary:#381E72; --page:#16181d; }
+  .light { --bg:#FAFAFA; --surface:#fff; --text:#1b1b1b; --muted:#1b1b1b99; --wbg:#F3EDF7; --wtext:#1D1B20; --wprimary:#6750A4; --wonprimary:#fff; --page:#e9ebef; --accent:#006C4E; --on-accent:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,"Noto Sans Thai","Sarabun",sans-serif; background:var(--page); color:var(--text); transition:background .2s; }
+  header { display:flex; align-items:center; gap:16px; padding:16px 24px; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:0; font-size:13px; opacity:.7; flex:1; }
+  .tog { border:1px solid #8886; background:transparent; color:inherit; border-radius:20px; padding:6px 14px; cursor:pointer; font:inherit; font-size:13px; }
+  main { display:flex; flex-wrap:wrap; gap:40px; padding:8px 24px 48px; align-items:flex-start; }
+  h2 { font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; opacity:.65; margin:0 0 12px; }
+
+  .phone { width:360px; height:740px; border-radius:36px; border:8px solid #2a2d33; background:var(--bg); overflow:hidden; position:relative; display:flex; flex-direction:column; box-shadow:0 10px 40px #0006; }
+  .status { height:28px; font-size:12px; padding:6px 20px 0; display:flex; justify-content:space-between; opacity:.8; }
+  .screen { flex:1; overflow:auto; padding:8px 20px 96px; position:relative; }
+  .top { display:flex; align-items:center; justify-content:space-between; }
+  .top h3 { margin:0; font-size:30px; font-weight:600; }
+  .chips { display:flex; gap:6px; }
+  .chip { border:1px solid #8886; border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; background:transparent; color:var(--text); }
+  .chip.on { background:var(--accent); color:var(--on-accent); border-color:transparent; }
+  .sec { margin:22px 0 8px; font-size:15px; font-weight:600; color:var(--accent); }
+  .row { background:var(--surface); border-radius:20px; min-height:56px; padding:8px 8px 8px 16px; margin-bottom:8px; display:flex; align-items:center; gap:10px; font-size:15px; }
+  .row .t { flex:1; padding:6px 0; }
+  .row .t.done { text-decoration:line-through; opacity:.5; }
+  .row button.arch { background:none; border:0; color:var(--accent); font-size:12px; cursor:pointer; min-height:48px; padding:0 8px; }
+  .row input[type=checkbox] { width:22px; height:22px; accent-color:var(--accent); }
+  .empty { font-size:13px; opacity:.5; }
+  .fab { position:absolute; right:16px; bottom:16px; background:var(--accent); color:var(--on-accent); border:0; border-radius:16px; padding:14px 22px; font-weight:600; cursor:pointer; box-shadow:0 4px 12px #0005; }
+  .voice { padding:10px 20px 18px; text-align:center; }
+  .voice .st { font-size:13px; opacity:.75; min-height:18px; margin-bottom:10px; }
+  .mics { display:flex; justify-content:center; gap:32px; }
+  .mic { display:flex; flex-direction:column; align-items:center; font-size:12px; gap:4px; }
+  .mic .btn { width:88px; height:88px; border-radius:50%; background:var(--surface); border:0; display:grid; place-items:center; cursor:pointer; color:var(--text); user-select:none; touch-action:none; transition:transform .1s, background .1s; }
+  .mic .btn.active { background:var(--accent); color:var(--on-accent); transform:scale(1.06); }
+  svg.mic-i { width:36px; height:36px; fill:currentColor; }
+
+  .home { width:360px; height:740px; border-radius:36px; border:8px solid #2a2d33; background:linear-gradient(160deg,#3b4a6b,#1f2a44 60%,#2b1f44); padding:34px 16px 16px; position:relative; box-shadow:0 10px 40px #0006; color:#fff; }
+  .home .hint { font-size:11px; opacity:.7; text-align:center; margin-top:8px; }
+  .wg { background:var(--wbg); color:var(--wtext); border-radius:24px; padding:12px; display:flex; flex-direction:column; margin-bottom:14px; }
+  .wg .items { flex:1; display:flex; flex-direction:column; gap:4px; overflow:hidden; }
+  .wg .it { font-size:14px; line-height:1.3; display:flex; gap:8px; align-items:flex-start; }
+  .wg .it.note { font-weight:500; padding:4px; }
+  .wg .it input { margin-top:2px; width:18px; height:18px; accent-color:var(--wprimary); }
+  .wg .it .done { text-decoration:line-through; opacity:.55; }
+  .wg .foot { display:flex; justify-content:flex-end; }
+  .wg.side { flex-direction:row; gap:8px; }
+  .wg.side .foot { align-items:flex-end; }
+  .wg .wmic { width:48px; height:48px; border-radius:50%; background:var(--wprimary); color:var(--wonprimary); border:0; display:grid; place-items:center; cursor:pointer; }
+  .wg .wmic svg { width:24px; height:24px; fill:currentColor; }
+  .sz { font-size:10px; opacity:.6; margin:0 0 4px 6px; }
+  .w22 { width:110px; height:110px; } .w42 { width:250px; height:110px; } .w24 { width:110px; height:250px; } .w44 { width:250px; height:250px; }
+  .wrow { display:flex; gap:14px; align-items:flex-start; }
+  .note { max-width:360px; font-size:12px; opacity:.65; line-height:1.5; }
+</style>
+</head>
+<body class="dark">
+<header>
+  <h1>LifePin — design mockup</h1>
+  <p>หน้าจำลองเพื่อดูดีไซน์เท่านั้น ไม่ใช่แอปจริง ปุ่มไมค์ไม่รับเสียง กดค้างที่ไมค์เพื่อดูสถานะ ติ๊ก to-do ได้ทั้งในแอปและ Widget</p>
+  <button class="tog" id="theme">สลับสว่าง / มืด</button>
+</header>
+<main>
+  <section>
+    <h2>หน้าหลักของแอป</h2>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="screen">
+        <div class="top"><h3>LifePin</h3>
+          <div class="chips"><button class="chip on" data-l="th">ไทย</button><button class="chip" data-l="en">English</button></div>
+        </div>
+        <div class="sec">โน้ตล่าสุด</div><div id="notes"></div>
+        <div class="sec">to-do ล่าสุด</div><div id="todos"></div>
+        <button class="fab">เพิ่ม</button>
+      </div>
+      <div class="voice">
+        <div class="st" id="st">กดค้างที่ปุ่มไมค์ พูด แล้วปล่อย</div>
+        <div class="mics">
+          <div class="mic"><button class="btn" data-t="note" aria-label="กดค้างเพื่อพูดบันทึกโน้ต"></button>โน้ต</div>
+          <div class="mic"><button class="btn" data-t="todo" aria-label="กดค้างเพื่อพูดบันทึก to-do"></button>to-do</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Widget บนหน้าจอหลัก (4 ขนาด)</h2>
+    <div class="home">
+      <div class="wrow">
+        <div><p class="sz">2×2 — 1 รายการ</p><div class="wg w22" data-n="1"></div></div>
+        <div><p class="sz">4×2 — 2 รายการ</p><div class="wg w42" data-n="2"></div></div>
+      </div>
+      <div class="wrow">
+        <div><p class="sz">2×4 — 3 รายการ</p><div class="wg w24" data-n="3"></div></div>
+        <div><p class="sz">4×4 — 3 รายการ</p><div class="wg w44" data-n="3"></div></div>
+      </div>
+      <p class="hint">สี Widget ตามโหมดสว่าง/มืดของเครื่อง (ตัวอย่างนี้ใช้โทนม่วง Material You) ปุ่มไมค์แตะ 1 ครั้งเพื่อเริ่มอัด</p>
+    </div>
+  </section>
+
+  <section>
+    <p class="note"><b>สิ่งที่ควรดู:</b> ขนาดตัวอักษร ช่องไฟ มุมโค้ง สีเน้นมิ้นต์ (มืด) / เขียวเข้ม (สว่าง) และตำแหน่งปุ่ม บอกผมได้เลยว่าอยากปรับอะไร เช่น สีเน้น (ฟ้าไฟฟ้า?), ขนาดปุ่มไมค์, ตัวอักษรใหญ่ขึ้น, หรือวางปุ่มไมค์ตำแหน่งอื่น ฟอนต์จริงในแอปจะเป็น Space Grotesk + Noto Sans Thai ตามแผน (หน้านี้ใช้ฟอนต์ของระบบ)</p>
+  </section>
+</main>
+<script>
+const MIC='<svg class="mic-i" viewBox="0 0 24 24"><path d="M12,14c1.66,0 3,-1.34 3,-3V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z"/></svg>';
+const items=[
+  {id:5,type:'todo',text:'โทรนัดหมอฟัน',done:false},
+  {id:4,type:'note',text:'ไอเดียแอป: เสียง → โน้ต ไม่ต้องกดยืนยัน',done:false},
+  {id:3,type:'todo',text:'ซื้อนมและไข่',done:true},
+  {id:2,type:'note',text:'รหัสห้องประชุม 4821 (วันพฤหัส 10:00)',done:false},
+  {id:1,type:'note',text:'Call mom on Sunday',done:false},
+];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function toggle(id){const i=items.find(x=>x.id===id);i.done=!i.done;render();}
+function row(i){
+  const d=document.createElement('div');d.className='row';
+  if(i.type==='todo'){const c=document.createElement('input');c.type='checkbox';c.checked=i.done;c.onchange=()=>toggle(i.id);d.append(c);}
+  d.insertAdjacentHTML('beforeend',`<div class="t ${i.done?'done':''}">${i.text}</div><button class="arch">เก็บเข้า Archive</button>`);
+  return d;
+}
+function render(){
+  for(const [sel,type,emptyTxt] of [['#notes','note','ยังไม่มีโน้ต'],['#todos','todo','ยังไม่มี to-do']]){
+    const box=$(sel);box.innerHTML='';
+    const list=items.filter(x=>x.type===type).slice(0,3);
+    if(!list.length)box.innerHTML=`<div class="empty">${emptyTxt}</div>`;
+    list.forEach(i=>box.append(row(i)));
+  }
+  $$('.wg').forEach(w=>{
+    const n=+w.dataset.n;w.classList.toggle('side',w.classList.contains('w42')||w.classList.contains('w44'));w.innerHTML='<div class="items"></div><div class="foot"><button class="wmic" aria-label="บันทึกเสียง">'+MIC.replace('mic-i','')+'</button></div>';
+    const box=w.firstChild;
+    items.slice(0,n).forEach(i=>{
+      const d=document.createElement('div');d.className='it '+i.type;
+      if(i.type==='todo'){const c=document.createElement('input');c.type='checkbox';c.checked=i.done;c.onchange=()=>toggle(i.id);d.append(c);}
+      d.insertAdjacentHTML('beforeend',`<span class="${i.done?'done':''}">${i.text}</span>`);
+      box.append(d);
+    });
+  });
+  $$('.mic .btn').forEach(b=>b.innerHTML=MIC);
+  bindMics();
+}
+function bindMics(){
+  $$('.mic .btn').forEach(b=>{
+    const on=e=>{e.preventDefault();b.classList.add('active');$('#st').textContent='กำลังฟัง…';};
+    const off=()=>{if(!b.classList.contains('active'))return;b.classList.remove('active');$('#st').textContent='กำลังบันทึก…';setTimeout(()=>$('#st').textContent='กดค้างที่ปุ่มไมค์ พูด แล้วปล่อย',900);};
+    b.onpointerdown=on;b.onpointerup=off;b.onpointerleave=off;b.onpointercancel=off;
+  });
+  $$('.wmic').forEach(b=>b.onclick=()=>{$('#st').textContent='(Widget) แตะไมค์ → เปิดแอปและอัดทันที';});
+}
+$$('.chip').forEach(c=>c.onclick=()=>{$$('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');});
+$('#theme').onclick=()=>{const b=document.body;const d=b.classList.contains('dark');b.classList.toggle('dark',!d);b.classList.toggle('light',d);};
+render();
+</script>
+</body>
+</html>
