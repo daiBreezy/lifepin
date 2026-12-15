@@ -13,7 +13,7 @@ import org.junit.Test
 class ItemRepositoryTest {
     private var clock = 1_000_000L
     private val dao = FakeItemDao()
-    private val repo = ItemRepository(dao) { clock }
+    private val repo = ItemRepository(dao, now = { clock })
 
     @Test
     fun add_setsTemporaryDefaults() = runTest {
@@ -88,6 +88,33 @@ class ItemRepositoryTest {
         assertEquals(clock + ItemRepository.TEMP_LIFETIME_MS, item.expiresAt)
         assertEquals(listOf(id), repo.observeLatest(ItemType.NOTE, 3).first().map { it.id })
         assertTrue(repo.observeArchived().first().isEmpty())
+    }
+
+    @Test
+    fun writes_notifyChangeListener_blankAddDoesNot() = runTest {
+        var changes = 0
+        val r = ItemRepository(dao, now = { clock }, onChanged = { changes++ })
+        val id = r.add(ItemType.TODO, "x")!!
+        r.edit(id, "y")
+        r.toggleDone(id)
+        r.archive(id)
+        r.restore(id)
+        assertEquals(5, changes)
+        r.add(ItemType.NOTE, "  ")
+        assertEquals(5, changes)
+    }
+
+    @Test
+    fun latest_mixesTypesNewestFirstAndSkipsArchived() = runTest {
+        clock += 1
+        val a = repo.add(ItemType.NOTE, "a")!!
+        clock += 1
+        val b = repo.add(ItemType.TODO, "b")!!
+        clock += 1
+        val c = repo.add(ItemType.NOTE, "c")!!
+        repo.archive(c)
+        assertEquals(listOf(b, a), repo.latest(3).map { it.id })
+        assertEquals(listOf(b), repo.latest(1).map { it.id })
     }
 
     @Test

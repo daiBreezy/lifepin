@@ -30,4 +30,8 @@
     <string name="onboarding_body">LifePin turns your voice into notes and to-dos. Audio is never saved, only the text. Allow the microphone now so recording from the widget works instantly</string>
     <string name="onboarding_allow">Allow microphone</string>
     <string name="onboarding_skip">Not now</string>
+    <string name="widget_description">Latest notes and to-dos, with a mic button</string>
+    <string name="widget_empty">Nothing yet. Tap the mic</string>
+    <string name="widget_mic_description">Record a voice note</string>
+    <string name="tile_label">Voice note</string>
 </resources>

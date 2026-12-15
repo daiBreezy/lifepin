@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -125,8 +127,13 @@ private fun MicButton(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            // ไอคอนชั่วคราว จะเปลี่ยนเป็น Material Symbols ตอนขัดเกลาดีไซน์
-            Text("🎙", style = MaterialTheme.typography.headlineMedium)
+            Icon(
+                painter = painterResource(R.drawable.ic_mic),
+                contentDescription = null,
+                modifier = Modifier.size(36.dp),
+                tint = if (active) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface,
+            )
         }
         Text(
             label,

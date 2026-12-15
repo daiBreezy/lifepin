@@ -6,9 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
-import app.lifepin.data.AppDatabase
 import app.lifepin.data.ItemType
-import app.lifepin.domain.ItemRepository
 import app.lifepin.settings.AppSettings
 import app.lifepin.ui.LifePinApp
 import app.lifepin.ui.hasMicPermission
@@ -21,7 +19,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val viewModel: HomeViewModel by viewModels {
         HomeViewModel.Factory(
-            ItemRepository(AppDatabase.get(applicationContext).itemDao()),
+            AppGraph.repository(applicationContext),
             AppSettings(applicationContext),
         )
     }

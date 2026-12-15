@@ -23,6 +23,13 @@ interface ItemDao {
     )
     fun observeLatest(type: ItemType, limit: Int): Flow<List<ItemEntity>>
 
+    /** ล่าสุดทุกประเภท (ไม่รวมที่ archive) ใช้กับ Widget */
+    @Query(
+        "SELECT * FROM item WHERE archived_at IS NULL " +
+            "ORDER BY created_at DESC, id DESC LIMIT :limit",
+    )
+    suspend fun latest(limit: Int): List<ItemEntity>
+
     @Query("SELECT * FROM item WHERE archived_at IS NOT NULL ORDER BY archived_at DESC, id DESC")
     fun observeArchived(): Flow<List<ItemEntity>>
 }
