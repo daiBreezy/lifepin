@@ -6,24 +6,60 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.lifepin.ui.home.HomeScreen
-import app.lifepin.ui.home.HomeViewModel
+import app.lifepin.R
+import app.lifepin.settings.ThemeMode
+import app.lifepin.ui.components.LpIcons
 import app.lifepin.ui.onboarding.OnboardingScreen
+import app.lifepin.ui.screens.ArchiveScreen
+import app.lifepin.ui.screens.FolderScreen
+import app.lifepin.ui.screens.HomeScreen
+import app.lifepin.ui.screens.NoteScreen
+import app.lifepin.ui.screens.PhotoActions
+import app.lifepin.ui.screens.QuickScreen
+import app.lifepin.ui.screens.SettingsScreen
+import app.lifepin.ui.screens.WidgetScreen
+import app.lifepin.ui.theme.LifePinTheme
 import app.lifepin.voice.SpeechController
 import app.lifepin.voice.VoiceRequest
 
@@ -31,13 +67,41 @@ fun hasMicPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
+private enum class Tab(val label: Int, val icon: ImageVector) {
+    HOME(R.string.nav_home, LpIcons.Home),
+    QUICK(R.string.nav_quick, LpIcons.Mic),
+    WIDGET(R.string.nav_widget, LpIcons.Widgets),
+    SETTINGS(R.string.nav_settings, LpIcons.Gear),
+}
+
+private fun tabOf(route: Route): Tab = when (route) {
+    Route.Home, is Route.Folder, Route.Archive -> Tab.HOME
+    Route.Quick -> Tab.QUICK
+    Route.Widget -> Tab.WIDGET
+    Route.Settings -> Tab.SETTINGS
+    is Route.Note -> if (route.from == Route.Quick) Tab.QUICK else Tab.HOME
+}
+
 @Composable
-fun LifePinApp(viewModel: HomeViewModel, speech: SpeechController) {
+fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
     val context = LocalContext.current
+    val activity = context as ComponentActivity
     val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
     val voiceLanguage by viewModel.voiceLanguage.collectAsStateWithLifecycle()
+    val theme by viewModel.theme.collectAsStateWithLifecycle()
+    val route by viewModel.route.collectAsStateWithLifecycle()
     val voiceState by speech.state.collectAsStateWithLifecycle()
     val voiceMessage by speech.message.collectAsStateWithLifecycle()
+    val dark = theme == ThemeMode.DARK
+
+    LaunchedEffect(dark) {
+        val bars = if (dark) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        }
+        activity.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+    }
 
     var hasMic by remember { mutableStateOf(hasMicPermission(context)) }
     var denied by remember { mutableStateOf(false) }
@@ -56,31 +120,121 @@ fun LifePinApp(viewModel: HomeViewModel, speech: SpeechController) {
         viewModel.finishOnboarding()
     }
 
-    when (onboardingDone) {
-        null -> Box(Modifier.fillMaxSize())
-        false -> OnboardingScreen(
-            onAllow = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-            onSkip = { viewModel.finishOnboarding() },
+    // รูปแนบ: จำว่ากำลังแนบให้โน้ตไหน (รองรับกล้องที่ทำให้ Activity ถูกสร้างใหม่ไม่ได้ในกรณีนี้ เก็บไว้ใน remember)
+    var photoTarget by remember { mutableStateOf(-1L) }
+    var cameraUri by remember { mutableStateOf<Uri?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = cameraUri
+        if (ok && uri != null && photoTarget >= 0) viewModel.attachPhoto(photoTarget, uri)
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && photoTarget >= 0) viewModel.attachPhoto(photoTarget, uri)
+    }
+    val photos = remember {
+        PhotoActions(
+            camera = { id ->
+                photoTarget = id
+                val uri = viewModel.newCameraUri()
+                cameraUri = uri
+                cameraLauncher.launch(uri)
+            },
+            gallery = { id ->
+                photoTarget = id
+                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
         )
-        true -> HomeScreen(
-            viewModel = viewModel,
-            voiceState = voiceState,
-            voiceMessage = voiceMessage,
-            micDenied = !hasMic && denied,
-            onMicPress = { type ->
-                if (hasMic) {
-                    speech.start(VoiceRequest(type, voiceLanguage, holdToTalk = true))
-                } else {
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    BackHandler(enabled = route != Route.Home) { viewModel.back() }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        when (onboardingDone) {
+            null -> Unit
+            false -> OnboardingScreen(
+                onAllow = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                onSkip = { viewModel.finishOnboarding() },
+            )
+            true -> Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (val r = route) {
+                        Route.Home -> HomeScreen(viewModel)
+                        is Route.Folder -> FolderScreen(viewModel, r.id, photos)
+                        Route.Archive -> ArchiveScreen(viewModel)
+                        Route.Quick -> QuickScreen(
+                            vm = viewModel,
+                            photos = photos,
+                            voiceState = voiceState,
+                            voiceMessage = voiceMessage,
+                            micDenied = !hasMic && denied,
+                            onMicPress = {
+                                if (hasMic) {
+                                    speech.start(VoiceRequest(voiceLanguage, holdToTalk = true))
+                                } else {
+                                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            },
+                            onMicRelease = { speech.stop() },
+                            onOpenSettings = {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                        .setData(Uri.fromParts("package", context.packageName, null)),
+                                )
+                            },
+                        )
+                        Route.Widget -> WidgetScreen()
+                        Route.Settings -> SettingsScreen(viewModel)
+                        is Route.Note -> NoteScreen(viewModel, r.id, photos.camera, photos.gallery)
+                    }
                 }
-            },
-            onMicRelease = { speech.stop() },
-            onOpenSettings = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(Uri.fromParts("package", context.packageName, null)),
+                if (route !is Route.Note) {
+                    BottomNav(selected = tabOf(route)) { tab ->
+                        viewModel.go(
+                            when (tab) {
+                                Tab.HOME -> Route.Home
+                                Tab.QUICK -> Route.Quick
+                                Tab.WIDGET -> Route.Widget
+                                Tab.SETTINGS -> Route.Settings
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomNav(selected: Tab, onSelect: (Tab) -> Unit) {
+    val c = LifePinTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(c.card)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .height(64.dp),
+    ) {
+        Tab.entries.forEach { tab ->
+            val on = tab == selected
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+                    .clickable(role = Role.Tab) { onSelect(tab) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            ) {
+                Icon(tab.icon, null, tint = if (on) c.accent else c.muted, modifier = Modifier.size(24.dp))
+                Text(
+                    stringResource(tab.label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (on) c.accent else c.muted,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
-            },
-        )
+            }
+        }
     }
 }

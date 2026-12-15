@@ -4,12 +4,14 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/** NOTE / TODO สืบจากบรรทัดแรกของข้อความ (ถ้าเป็นช่องติ๊ก = TODO) เก็บไว้ให้ query และ Widget ใช้ง่าย */
 enum class ItemType { NOTE, TODO }
 
 @Entity(tableName = "item")
 data class ItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val type: ItemType,
+    /** เนื้อหาทั้งหมด เก็บเป็นบรรทัด ดู [app.lifepin.domain.NoteText] */
     val text: String,
     /** ภาษาที่พูด (th/en) เก็บไว้เฉยๆ */
     val lang: String? = null,
@@ -22,6 +24,6 @@ data class ItemEntity(
     val pinned: Boolean = false,
     /** created_at + 30 วัน ว่างถ้า pinned */
     @ColumnInfo(name = "expires_at") val expiresAt: Long? = null,
-    /** เผื่ออนาคต ยังไม่ใช้ */
+    /** null = Quick Note, ไม่ใช่ null = โฟลเดอร์ที่ผู้ใช้สร้าง */
     @ColumnInfo(name = "folder_id") val folderId: Long? = null,
 )

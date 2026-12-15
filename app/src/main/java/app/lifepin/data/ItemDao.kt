@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ItemDao {
+    // ---- รายการ ----
     @Insert
     suspend fun insert(item: ItemEntity): Long
 
@@ -17,13 +18,20 @@ interface ItemDao {
     @Query("SELECT * FROM item WHERE id = :id")
     suspend fun getById(id: Long): ItemEntity?
 
-    @Query(
-        "SELECT * FROM item WHERE type = :type AND archived_at IS NULL " +
-            "ORDER BY created_at DESC, id DESC LIMIT :limit",
-    )
-    fun observeLatest(type: ItemType, limit: Int): Flow<List<ItemEntity>>
+    @Query("SELECT * FROM item WHERE id = :id")
+    fun observeById(id: Long): Flow<ItemEntity?>
 
-    /** ล่าสุดทุกประเภท (ไม่รวมที่ archive) ใช้กับ Widget */
+    @Query("DELETE FROM item WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    /** รายการในโฟลเดอร์ ([folderId] = null คือ Quick Note) ที่ยังไม่ archive ปักหมุดก่อน แล้วใหม่ไปเก่า */
+    @Query(
+        "SELECT * FROM item WHERE archived_at IS NULL AND folder_id IS :folderId " +
+            "ORDER BY pinned DESC, created_at DESC, id DESC",
+    )
+    fun observeInFolder(folderId: Long?): Flow<List<ItemEntity>>
+
+    /** ล่าสุดทุกโฟลเดอร์ (ไม่รวมที่ archive) ใช้กับ Widget */
     @Query(
         "SELECT * FROM item WHERE archived_at IS NULL " +
             "ORDER BY created_at DESC, id DESC LIMIT :limit",
@@ -32,4 +40,42 @@ interface ItemDao {
 
     @Query("SELECT * FROM item WHERE archived_at IS NOT NULL ORDER BY archived_at DESC, id DESC")
     fun observeArchived(): Flow<List<ItemEntity>>
+
+    @Query("SELECT COUNT(*) FROM item WHERE archived_at IS NOT NULL")
+    fun observeArchivedCount(): Flow<Int>
+
+    // ---- โฟลเดอร์ ----
+    @Insert
+    suspend fun insertFolder(folder: FolderEntity): Long
+
+    @Query("SELECT * FROM folder WHERE id = :id")
+    fun observeFolder(id: Long): Flow<FolderEntity?>
+
+    @Query(
+        "SELECT f.*, (SELECT COUNT(*) FROM item i WHERE i.folder_id = f.id AND i.archived_at IS NULL) AS count " +
+            "FROM folder f ORDER BY f.created_at, f.id",
+    )
+    fun observeFolders(): Flow<List<FolderWithCount>>
+
+    // ---- รูปแนบ ----
+    @Insert
+    suspend fun insertAttachment(attachment: AttachmentEntity): Long
+
+    @Query("SELECT * FROM attachment WHERE item_id = :itemId ORDER BY id")
+    fun observeAttachments(itemId: Long): Flow<List<AttachmentEntity>>
+
+    @Query("SELECT * FROM attachment WHERE item_id = :itemId ORDER BY id")
+    suspend fun attachmentsOf(itemId: Long): List<AttachmentEntity>
+
+    @Query("DELETE FROM attachment WHERE id = :id")
+    suspend fun deleteAttachment(id: Long)
+
+    @Query("DELETE FROM attachment WHERE item_id = :itemId")
+    suspend fun deleteAttachmentsOf(itemId: Long)
+
+    @Query(
+        "SELECT a.item_id AS itemId, a.file AS file FROM attachment a " +
+            "WHERE a.id IN (SELECT MIN(id) FROM attachment GROUP BY item_id)",
+    )
+    fun observeThumbs(): Flow<List<Thumb>>
 }

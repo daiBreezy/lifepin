@@ -46,7 +46,7 @@ import app.lifepin.AppGraph
 import app.lifepin.MainActivity
 import app.lifepin.R
 import app.lifepin.data.ItemEntity
-import app.lifepin.data.ItemType
+import app.lifepin.domain.NoteText
 
 const val WIDGET_MAX_ITEMS = 3
 
@@ -122,14 +122,15 @@ private fun ItemsList(context: Context, items: List<ItemEntity>, count: Int, mod
 
 @Composable
 private fun ItemLine(context: Context, item: ItemEntity) {
-    val done = item.doneAt != null
-    if (item.type == ItemType.TODO) {
+    val done = NoteText.isDone(item.text)
+    val title = NoteText.title(item.text).ifEmpty { context.getString(R.string.untitled) }
+    if (NoteText.isTodo(item.text)) {
         CheckBox(
             checked = done,
             onCheckedChange = actionRunCallback<ToggleTodoAction>(
                 actionParametersOf(ItemIdKey to item.id),
             ),
-            text = item.text,
+            text = title,
             maxLines = 2,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
@@ -139,7 +140,7 @@ private fun ItemLine(context: Context, item: ItemEntity) {
         )
     } else {
         Text(
-            text = item.text,
+            text = title,
             maxLines = 2,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
@@ -154,7 +155,7 @@ private fun ItemLine(context: Context, item: ItemEntity) {
     }
 }
 
-/** แตะแล้วเปิดแอปและอัดทันที (ประเภทตามค่าที่ตั้งไว้ ค่าเริ่มต้น: โน้ต) */
+/** แตะแล้วเปิดแอปที่หน้า Quick Note และอัดทันที */
 @Composable
 private fun MicButton(context: Context) {
     val recordIntent = Intent(context, MainActivity::class.java)

@@ -3,7 +3,6 @@ package app.lifepin.voice
 import android.speech.SpeechRecognizer
 import androidx.annotation.StringRes
 import app.lifepin.R
-import app.lifepin.data.ItemType
 
 /** ภาษาเสียงที่รองรับ: [code] เก็บลง DB และ DataStore, [tag] ส่งให้ตัวรู้จำเสียง */
 enum class VoiceLanguage(val code: String, val tag: String) {
@@ -17,7 +16,6 @@ enum class VoiceLanguage(val code: String, val tag: String) {
 
 /** [holdToTalk] true = กดค้างในแอป (ผู้ใช้ปล่อยเพื่อจบ), false = แตะ (จบเองเมื่อเงียบ) */
 data class VoiceRequest(
-    val type: ItemType,
     val language: VoiceLanguage,
     val holdToTalk: Boolean,
 )

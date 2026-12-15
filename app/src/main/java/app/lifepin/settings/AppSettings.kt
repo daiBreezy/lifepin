@@ -5,12 +5,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import app.lifepin.data.ItemType
 import app.lifepin.voice.VoiceLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
+
+enum class ThemeMode { DARK, LIGHT }
 
 class AppSettings(context: Context) {
     private val store = context.applicationContext.settingsStore
@@ -18,10 +19,8 @@ class AppSettings(context: Context) {
     val voiceLanguage: Flow<VoiceLanguage> =
         store.data.map { VoiceLanguage.fromCode(it[KEY_VOICE_LANG]) }
 
-    /** ประเภทที่อัดจากปุ่มไมค์ปุ่มเดียว (Widget/Tile) ค่าเริ่มต้น: โน้ต */
-    val recordType: Flow<ItemType> = store.data.map { prefs ->
-        prefs[KEY_RECORD_TYPE]?.let { name -> ItemType.entries.firstOrNull { it.name == name } }
-            ?: ItemType.NOTE
+    val theme: Flow<ThemeMode> = store.data.map { prefs ->
+        prefs[KEY_THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } } ?: ThemeMode.DARK
     }
 
     val onboardingDone: Flow<Boolean> = store.data.map { it[KEY_ONBOARDING_DONE] ?: false }
@@ -30,13 +29,17 @@ class AppSettings(context: Context) {
         store.edit { it[KEY_VOICE_LANG] = language.code }
     }
 
+    suspend fun setTheme(mode: ThemeMode) {
+        store.edit { it[KEY_THEME] = mode.name }
+    }
+
     suspend fun setOnboardingDone() {
         store.edit { it[KEY_ONBOARDING_DONE] = true }
     }
 
     private companion object {
         val KEY_VOICE_LANG = stringPreferencesKey("voice_language")
-        val KEY_RECORD_TYPE = stringPreferencesKey("record_type")
+        val KEY_THEME = stringPreferencesKey("theme")
         val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 }

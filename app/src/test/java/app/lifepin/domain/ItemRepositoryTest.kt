@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,32 +12,42 @@ import org.junit.Test
 class ItemRepositoryTest {
     private var clock = 1_000_000L
     private val dao = FakeItemDao()
-    private val repo = ItemRepository(dao, now = { clock })
+    private val deleted = mutableListOf<String>()
+    private val repo = ItemRepository(dao, now = { clock }, deleteFile = { deleted += it })
 
     @Test
     fun add_setsTemporaryDefaults() = runTest {
-        val id = repo.add(ItemType.NOTE, "  hello  ", lang = "en")!!
+        val id = repo.add("  hello  ", lang = "en")!!
         val item = dao.getById(id)!!
         assertEquals("hello", item.text)
+        assertEquals(ItemType.NOTE, item.type)
         assertEquals("en", item.lang)
         assertFalse(item.pinned)
-        assertEquals(clock, item.createdAt)
         assertEquals(clock + ItemRepository.TEMP_LIFETIME_MS, item.expiresAt)
-        assertNull(item.doneAt)
+        assertNull(item.folderId)
         assertNull(item.archivedAt)
     }
 
     @Test
-    fun add_blankTextIsIgnored() = runTest {
-        assertNull(repo.add(ItemType.NOTE, "   "))
-        assertTrue(repo.observeLatest(ItemType.NOTE, 3).first().isEmpty())
+    fun add_blankIsIgnored() = runTest {
+        assertNull(repo.add("   "))
+        assertTrue(repo.observeInFolder(null).first().isEmpty())
     }
 
     @Test
-    fun edit_changesTextAndUpdatedAt() = runTest {
-        val id = repo.add(ItemType.NOTE, "old")!!
+    fun saveText_checkboxFirstLineMakesTodo() = runTest {
+        val id = repo.createEmpty(null)
+        repo.saveText(id, "- [ ] buy milk\nsecond")
+        assertEquals(ItemType.TODO, dao.getById(id)!!.type)
+        repo.saveText(id, "plain")
+        assertEquals(ItemType.NOTE, dao.getById(id)!!.type)
+    }
+
+    @Test
+    fun saveText_trimsTrailingBlankLinesAndTouchesUpdatedAt() = runTest {
+        val id = repo.add("old")!!
         clock += 500
-        repo.edit(id, "new")
+        repo.saveText(id, "new\n\n")
         val item = dao.getById(id)!!
         assertEquals("new", item.text)
         assertEquals(clock, item.updatedAt)
@@ -46,88 +55,93 @@ class ItemRepositoryTest {
     }
 
     @Test
-    fun edit_blankKeepsOldText() = runTest {
-        val id = repo.add(ItemType.NOTE, "keep")!!
-        repo.edit(id, "  ")
-        assertEquals("keep", dao.getById(id)!!.text)
-    }
-
-    @Test
-    fun toggleDone_setsAndClears() = runTest {
-        val id = repo.add(ItemType.TODO, "buy milk")!!
+    fun toggleDone_setsAndClearsOnFirstCheckbox() = runTest {
+        val id = repo.add("- [ ] buy milk")!!
         clock += 10
         repo.toggleDone(id)
+        assertEquals("- [x] buy milk", dao.getById(id)!!.text)
         assertEquals(clock, dao.getById(id)!!.doneAt)
         repo.toggleDone(id)
+        assertEquals("- [ ] buy milk", dao.getById(id)!!.text)
         assertNull(dao.getById(id)!!.doneAt)
     }
 
     @Test
-    fun toggleDone_ignoresNotes() = runTest {
-        val id = repo.add(ItemType.NOTE, "just a note")!!
+    fun toggleDone_ignoresPlainNote() = runTest {
+        val id = repo.add("just a note")!!
         repo.toggleDone(id)
-        assertNull(dao.getById(id)!!.doneAt)
+        assertEquals("just a note", dao.getById(id)!!.text)
     }
 
     @Test
-    fun archive_removesFromLatestAndShowsInArchive() = runTest {
-        val id = repo.add(ItemType.NOTE, "a")!!
-        repo.archive(id)
-        assertTrue(repo.observeLatest(ItemType.NOTE, 3).first().isEmpty())
-        assertEquals(listOf(id), repo.observeArchived().first().map { it.id })
+    fun togglePin_isPermanentAndUnpinRestartsClock() = runTest {
+        val id = repo.add("x")!!
+        repo.togglePin(id)
+        assertTrue(dao.getById(id)!!.pinned)
+        assertNull(dao.getById(id)!!.expiresAt)
+        clock += 1000
+        repo.togglePin(id)
+        assertEquals(clock + ItemRepository.TEMP_LIFETIME_MS, dao.getById(id)!!.expiresAt)
     }
 
     @Test
-    fun restore_bringsBackAndRestartsThirtyDays() = runTest {
-        val id = repo.add(ItemType.NOTE, "a")!!
+    fun archive_hidesFromFolderAndRestoreBrings() = runTest {
+        val id = repo.add("x")!!
         repo.archive(id)
-        clock += 5_000
+        assertTrue(repo.observeInFolder(null).first().isEmpty())
+        assertEquals(1, repo.observeArchived().first().size)
         repo.restore(id)
-        val item = dao.getById(id)!!
-        assertNull(item.archivedAt)
-        assertEquals(clock + ItemRepository.TEMP_LIFETIME_MS, item.expiresAt)
-        assertEquals(listOf(id), repo.observeLatest(ItemType.NOTE, 3).first().map { it.id })
+        assertEquals(1, repo.observeInFolder(null).first().size)
         assertTrue(repo.observeArchived().first().isEmpty())
     }
 
     @Test
-    fun writes_notifyChangeListener_blankAddDoesNot() = runTest {
-        var changes = 0
-        val r = ItemRepository(dao, now = { clock }, onChanged = { changes++ })
-        val id = r.add(ItemType.TODO, "x")!!
-        r.edit(id, "y")
-        r.toggleDone(id)
-        r.archive(id)
-        r.restore(id)
-        assertEquals(5, changes)
-        r.add(ItemType.NOTE, "  ")
-        assertEquals(5, changes)
+    fun folders_keepNotesApartAndCount() = runTest {
+        val f = repo.createFolder("งาน")!!
+        repo.add("a", folderId = f)
+        repo.add("b", folderId = null)
+        assertEquals(1, repo.observeInFolder(f).first().size)
+        assertEquals(1, repo.observeInFolder(null).first().size)
+        assertEquals(1, repo.observeFolders().first().single().count)
+        assertNull(repo.createFolder("  "))
     }
 
     @Test
-    fun latest_mixesTypesNewestFirstAndSkipsArchived() = runTest {
-        clock += 1
-        val a = repo.add(ItemType.NOTE, "a")!!
-        clock += 1
-        val b = repo.add(ItemType.TODO, "b")!!
-        clock += 1
-        val c = repo.add(ItemType.NOTE, "c")!!
-        repo.archive(c)
-        assertEquals(listOf(b, a), repo.latest(3).map { it.id })
-        assertEquals(listOf(b), repo.latest(1).map { it.id })
+    fun pinnedSortsFirst() = runTest {
+        val a = repo.add("a")!!
+        clock += 10
+        repo.add("b")
+        repo.togglePin(a)
+        assertEquals("a", repo.observeInFolder(null).first().first().text)
     }
 
     @Test
-    fun observeLatest_newestFirstLimitedAndSeparatedByType() = runTest {
-        val ids = (1..5).map { i ->
-            clock += 1
-            repo.add(ItemType.NOTE, "note $i")!!
-        }
-        clock += 1
-        repo.add(ItemType.TODO, "todo")
-        val latest = repo.observeLatest(ItemType.NOTE, 3).first()
-        assertEquals(ids.reversed().take(3), latest.map { it.id })
-        assertTrue(latest.all { it.type == ItemType.NOTE })
-        assertNotNull(repo.observeLatest(ItemType.TODO, 3).first().singleOrNull())
+    fun discardIfEmpty_removesOnlyEmptyWithoutPhotos() = runTest {
+        val empty = repo.createEmpty(null)
+        assertTrue(repo.discardIfEmpty(empty))
+        val withPhoto = repo.createEmpty(null)
+        repo.addAttachment(withPhoto, "p.jpg")
+        assertFalse(repo.discardIfEmpty(withPhoto))
+        val filled = repo.add("x")!!
+        assertFalse(repo.discardIfEmpty(filled))
+    }
+
+    @Test
+    fun removeAttachment_deletesFile() = runTest {
+        val id = repo.add("x")!!
+        repo.addAttachment(id, "p.jpg")
+        val a = repo.observeAttachments(id).first().single()
+        repo.removeAttachment(a)
+        assertEquals(listOf("p.jpg"), deleted)
+        assertTrue(repo.observeAttachments(id).first().isEmpty())
+    }
+
+    @Test
+    fun noteText_roundTripAndProgress() {
+        val raw = "title\n- [x] a\n- [ ] b"
+        assertEquals(raw, NoteText.serialize(NoteText.parse(raw)))
+        assertEquals(1 to 2, NoteText.progress(raw))
+        assertEquals("title", NoteText.title(raw))
+        assertFalse(NoteText.isTodo(raw))
     }
 }

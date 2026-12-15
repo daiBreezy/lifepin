@@ -1,64 +1,115 @@
 package app.lifepin.domain
 
+import app.lifepin.data.AttachmentEntity
+import app.lifepin.data.FolderEntity
+import app.lifepin.data.FolderWithCount
 import app.lifepin.data.ItemDao
 import app.lifepin.data.ItemEntity
 import app.lifepin.data.ItemType
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * [onChanged] ถูกเรียกหลังทุกการเขียนที่เปลี่ยนข้อมูลจริง (ใช้รีเฟรช Widget)
+ * [deleteFile] ลบไฟล์รูปในเครื่องเมื่อรูปหรือรายการถูกลบ
  */
 class ItemRepository(
     private val dao: ItemDao,
     private val now: () -> Long = System::currentTimeMillis,
     private val onChanged: suspend () -> Unit = {},
+    private val deleteFile: (String) -> Unit = {},
 ) {
     companion object {
         const val TEMP_LIFETIME_MS = 30L * 24 * 60 * 60 * 1000
     }
 
-    fun observeLatest(type: ItemType, limit: Int): Flow<List<ItemEntity>> =
-        dao.observeLatest(type, limit)
+    // ---- อ่าน ----
+    /** [folderId] = null คือ Quick Note */
+    fun observeInFolder(folderId: Long?): Flow<List<ItemEntity>> = dao.observeInFolder(folderId)
+
+    fun observeItem(id: Long): Flow<ItemEntity?> = dao.observeById(id)
+
+    fun observeFolders(): Flow<List<FolderWithCount>> = dao.observeFolders()
+
+    fun observeFolder(id: Long): Flow<FolderEntity?> = dao.observeFolder(id)
 
     fun observeArchived(): Flow<List<ItemEntity>> = dao.observeArchived()
 
-    /** รายการล่าสุดทุกประเภท สำหรับ Widget */
+    fun observeArchivedCount(): Flow<Int> = dao.observeArchivedCount()
+
+    fun observeAttachments(itemId: Long): Flow<List<AttachmentEntity>> = dao.observeAttachments(itemId)
+
+    fun observeThumbs(): Flow<Map<Long, String>> =
+        dao.observeThumbs().map { list -> list.associate { it.itemId to it.file } }
+
+    /** รายการล่าสุดทุกโฟลเดอร์ สำหรับ Widget */
     suspend fun latest(limit: Int): List<ItemEntity> = dao.latest(limit)
 
-    /** รายการใหม่เป็นแบบชั่วคราว (ครบ 30 วันค่อย archive) คืนค่า id ที่เพิ่ม หรือ null ถ้าข้อความว่าง */
-    suspend fun add(type: ItemType, text: String, lang: String? = null): Long? {
+    // ---- เขียน ----
+    /** เพิ่มโน้ตจากข้อความ (เช่นจากเสียง) คืน id หรือ null ถ้าข้อความว่าง */
+    suspend fun add(text: String, folderId: Long? = null, lang: String? = null): Long? {
         val clean = text.trim()
         if (clean.isEmpty()) return null
+        return insertItem(clean, folderId, lang)
+    }
+
+    /** สร้างโน้ตเปล่าไว้รอพิมพ์ ถ้าออกจากหน้าแก้ไขโดยไม่พิมพ์อะไรให้เรียก [discardIfEmpty] */
+    suspend fun createEmpty(folderId: Long?): Long = insertItem("", folderId, null)
+
+    private suspend fun insertItem(text: String, folderId: Long?, lang: String?): Long {
         val t = now()
         val id = dao.insert(
             ItemEntity(
-                type = type,
-                text = clean,
+                type = if (NoteText.isTodo(text)) ItemType.TODO else ItemType.NOTE,
+                text = text,
                 lang = lang,
                 createdAt = t,
                 updatedAt = t,
                 expiresAt = t + TEMP_LIFETIME_MS,
+                folderId = folderId,
             ),
         )
         onChanged()
         return id
     }
 
-    /** แก้ข้อความ ข้อความว่างจะไม่ถูกบันทึก */
-    suspend fun edit(id: Long, text: String) {
-        val clean = text.trim()
-        if (clean.isEmpty()) return
+    /** บันทึกเนื้อหาจากหน้าแก้ไข ปรับประเภทและสถานะเสร็จให้ตรงกับบรรทัดแรก */
+    suspend fun saveText(id: Long, raw: String) {
         val item = dao.getById(id) ?: return
-        dao.update(item.copy(text = clean, updatedAt = now()))
+        val text = NoteText.normalize(raw)
+        if (text == item.text) return
+        val t = now()
+        val todo = NoteText.isTodo(text)
+        dao.update(
+            item.copy(
+                text = text,
+                type = if (todo) ItemType.TODO else ItemType.NOTE,
+                doneAt = if (todo && NoteText.isDone(text)) item.doneAt ?: t else null,
+                updatedAt = t,
+            ),
+        )
         onChanged()
     }
 
-    /** ติ๊กเสร็จ / ยกเลิกติ๊ก เฉพาะ TODO */
+    /** ติ๊กเสร็จ / ยกเลิกติ๊ก เฉพาะรายการที่บรรทัดแรกเป็นช่องติ๊ก */
     suspend fun toggleDone(id: Long) {
         val item = dao.getById(id) ?: return
-        if (item.type != ItemType.TODO) return
+        if (!NoteText.isTodo(item.text)) return
+        saveText(id, NoteText.toggleFirst(item.text))
+    }
+
+    /** ปักหมุด = ถาวร, เลิกปักหมุดจะเริ่มนับ 30 วันใหม่ */
+    suspend fun togglePin(id: Long) {
+        val item = dao.getById(id) ?: return
         val t = now()
-        dao.update(item.copy(doneAt = if (item.doneAt == null) t else null, updatedAt = t))
+        val pinned = !item.pinned
+        dao.update(
+            item.copy(
+                pinned = pinned,
+                expiresAt = if (pinned) null else t + TEMP_LIFETIME_MS,
+                updatedAt = t,
+            ),
+        )
         onChanged()
     }
 
@@ -83,5 +134,29 @@ class ItemRepository(
             ),
         )
         onChanged()
+    }
+
+    /** ลบโน้ตเปล่าที่ไม่มีรูป คืน true ถ้าลบ */
+    suspend fun discardIfEmpty(id: Long): Boolean {
+        val item = dao.getById(id) ?: return false
+        if (!NoteText.isBlank(item.text) || dao.attachmentsOf(id).isNotEmpty()) return false
+        dao.delete(id)
+        onChanged()
+        return true
+    }
+
+    suspend fun createFolder(name: String): Long? {
+        val clean = name.trim()
+        if (clean.isEmpty()) return null
+        return dao.insertFolder(FolderEntity(name = clean, createdAt = now()))
+    }
+
+    suspend fun addAttachment(itemId: Long, file: String) {
+        dao.insertAttachment(AttachmentEntity(itemId = itemId, file = file, createdAt = now()))
+    }
+
+    suspend fun removeAttachment(attachment: AttachmentEntity) {
+        dao.deleteAttachment(attachment.id)
+        deleteFile(attachment.file)
     }
 }
