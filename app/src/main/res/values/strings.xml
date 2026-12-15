@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LifePin</string>
+    <string name="section_notes">Latest notes</string>
+    <string name="section_todos">Latest to-dos</string>
+    <string name="empty_notes">No notes yet</string>
+    <string name="empty_todos">No to-dos yet</string>
+    <string name="add_by_typing">Add</string>
+    <string name="dialog_add_title">New item</string>
+    <string name="dialog_edit_title">Edit</string>
+    <string name="type_note">Note</string>
+    <string name="type_todo">To-do</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_archive">Archive</string>
+    <string name="voice_lang_th">ไทย</string>
+    <string name="voice_lang_en">English</string>
+    <string name="voice_hint">Hold a mic button, speak, then release</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_processing">Saving…</string>
+    <string name="voice_no_speech">Didn\'t hear anything. Try again</string>
+    <string name="voice_needs_model">Speech recognition needs internet or an offline language pack. Download the language in your device\'s speech settings</string>
+    <string name="voice_no_permission">Microphone permission is needed to record</string>
+    <string name="voice_unavailable">This device has no speech recognition service</string>
+    <string name="voice_generic_error">Couldn\'t record. Try again</string>
+    <string name="mic_note_description">Hold to record a note</string>
+    <string name="mic_todo_description">Hold to record a to-do</string>
+    <string name="open_settings">Open settings</string>
+    <string name="onboarding_title">Allow the microphone</string>
+    <string name="onboarding_body">LifePin turns your voice into notes and to-dos. Audio is never saved, only the text. Allow the microphone now so recording from the widget works instantly</string>
+    <string name="onboarding_allow">Allow microphone</string>
+    <string name="onboarding_skip">Not now</string>
+</resources>

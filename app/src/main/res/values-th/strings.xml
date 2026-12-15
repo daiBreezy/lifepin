@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LifePin</string>
+    <string name="section_notes">โน้ตล่าสุด</string>
+    <string name="section_todos">to-do ล่าสุด</string>
+    <string name="empty_notes">ยังไม่มีโน้ต</string>
+    <string name="empty_todos">ยังไม่มี to-do</string>
+    <string name="add_by_typing">เพิ่ม</string>
+    <string name="dialog_add_title">รายการใหม่</string>
+    <string name="dialog_edit_title">แก้ไข</string>
+    <string name="type_note">โน้ต</string>
+    <string name="type_todo">to-do</string>
+    <string name="action_save">บันทึก</string>
+    <string name="action_cancel">ยกเลิก</string>
+    <string name="action_archive">เก็บเข้า Archive</string>
+    <string name="voice_lang_th">ไทย</string>
+    <string name="voice_lang_en">English</string>
+    <string name="voice_hint">กดค้างที่ปุ่มไมค์ พูด แล้วปล่อย</string>
+    <string name="voice_listening">กำลังฟัง…</string>
+    <string name="voice_processing">กำลังบันทึก…</string>
+    <string name="voice_no_speech">ไม่ได้ยินเสียง ลองใหม่อีกครั้ง</string>
+    <string name="voice_needs_model">การรู้จำเสียงต้องใช้อินเทอร์เน็ตหรือโมเดลภาษาออฟไลน์ ดาวน์โหลดภาษาได้ในตั้งค่าเสียงของเครื่อง</string>
+    <string name="voice_no_permission">ต้องอนุญาตไมค์ก่อนจึงจะอัดเสียงได้</string>
+    <string name="voice_unavailable">เครื่องนี้ไม่มีบริการรู้จำเสียง</string>
+    <string name="voice_generic_error">อัดเสียงไม่สำเร็จ ลองใหม่อีกครั้ง</string>
+    <string name="mic_note_description">กดค้างเพื่อพูดบันทึกโน้ต</string>
+    <string name="mic_todo_description">กดค้างเพื่อพูดบันทึก to-do</string>
+    <string name="open_settings">เปิดการตั้งค่า</string>
+    <string name="onboarding_title">อนุญาตการใช้ไมค์</string>
+    <string name="onboarding_body">LifePin แปลงเสียงของคุณเป็นโน้ตและ to-do โดยไม่เก็บไฟล์เสียง เก็บเฉพาะข้อความ อนุญาตไมค์ตอนนี้เพื่อให้อัดจาก Widget ได้ทันที</string>
+    <string name="onboarding_allow">อนุญาตไมค์</string>
+    <string name="onboarding_skip">ไว้ทีหลัง</string>
+</resources>
