@@ -84,4 +84,14 @@
     <string name="view_card">Card view</string>
     <string name="view_list">List view</string>
     <string name="settings_version">Version %s</string>
+    <string name="action_bullet">Bullet</string>
+    <string name="action_set_cover">Set as cover</string>
+    <string name="action_remove_cover">Remove cover</string>
+    <string name="action_adjust_cover">Adjust cover</string>
+    <string name="action_reset">Reset</string>
+    <string name="cover_hint">Drag to move, pinch to zoom</string>
+    <string name="delete_photo_title">Delete this photo?</string>
+    <string name="delete_photo_body">This cannot be undone.</string>
+    <string name="folder_icon">Icon</string>
+    <string name="folder_color">Color</string>
 </resources>

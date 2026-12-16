@@ -81,4 +81,14 @@
     <string name="view_card">มุมมองการ์ด</string>
     <string name="view_list">มุมมองรายการ</string>
     <string name="settings_version">เวอร์ชัน %s</string>
+    <string name="action_bullet">หัวข้อย่อย</string>
+    <string name="action_set_cover">ตั้งเป็น Cover</string>
+    <string name="action_remove_cover">เอา Cover ออก</string>
+    <string name="action_adjust_cover">ปรับรูป</string>
+    <string name="action_reset">รีเซ็ต</string>
+    <string name="cover_hint">ลากเพื่อเลื่อน ใช้สองนิ้วหนีบเพื่อย่อขยาย</string>
+    <string name="delete_photo_title">จะลบรูปนี้จริงไหม?</string>
+    <string name="delete_photo_body">ลบแล้วกู้คืนไม่ได้</string>
+    <string name="folder_icon">ไอคอน</string>
+    <string name="folder_color">สี</string>
 </resources>

@@ -10,6 +10,10 @@ data class FolderEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    /** ชื่อไอคอนใน FolderIcons ว่าง = รูปโฟลเดอร์ */
+    val icon: String? = null,
+    /** สี ARGB ว่าง = สีเน้นของแอป */
+    val color: Int? = null,
 )
 
 /** โฟลเดอร์พร้อมจำนวนรายการที่ยังไม่ archive */

@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [ItemEntity::class, FolderEntity::class, AttachmentEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,13 +40,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 → v3: ปกโน้ต และไอคอน/สีของโฟลเดอร์ (เพิ่มคอลัมน์อย่างเดียว ข้อมูลเดิมไม่เปลี่ยน) */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE item ADD COLUMN `cover` TEXT")
+                db.execSQL("ALTER TABLE item ADD COLUMN `cover_x` REAL NOT NULL DEFAULT 50")
+                db.execSQL("ALTER TABLE item ADD COLUMN `cover_y` REAL NOT NULL DEFAULT 50")
+                db.execSQL("ALTER TABLE item ADD COLUMN `cover_scale` REAL NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE folder ADD COLUMN `icon` TEXT")
+                db.execSQL("ALTER TABLE folder ADD COLUMN `color` INTEGER")
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "lifepin.db",
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
     }
 }

@@ -44,6 +44,7 @@ fun FolderRow(
     onOpen: () -> Unit,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    tint: Color? = null,
 ) {
     val c = LifePinTheme.colors
     val density = LocalDensity.current
@@ -81,7 +82,7 @@ fun FolderRow(
                     .padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(icon, null, tint = c.muted, modifier = Modifier.size(28.dp))
+                Icon(icon, null, tint = tint ?: c.muted, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

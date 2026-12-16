@@ -36,6 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -85,12 +89,13 @@ private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>) 
     val c = LifePinTheme.colors
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
-    val lines = NoteText.parse(item.text).filter { it.text.isNotBlank() || it.checked != null }
+    val lines = NoteText.parse(item.text).filter { it.image == null && (it.text.isNotBlank() || it.checked != null) }
     val first = lines.firstOrNull()
     val date = remember(item.createdAt) { SimpleDateFormat("d MMM yy", Locale.getDefault()).format(Date(item.createdAt)) }
     val progress = NoteText.progress(item.text)?.let { " · ☑ ${it.first}/${it.second}" }.orEmpty()
     val shareLabel = stringResource(R.string.action_share)
 
+    val thumbs = photos.filter { it != item.cover }
     Box(
         Modifier
             .fillMaxWidth()
@@ -99,6 +104,18 @@ private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>) 
             .background(c.card)
             .clickable(role = Role.Button) { vm.openNote(item.id) },
     ) {
+        item.cover?.let { cover ->
+            CoverImage(
+                vm.attachmentFile(cover), item.coverX, item.coverY, item.coverScale,
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 0.16f; compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Black.copy(alpha = 0.01f))), blendMode = BlendMode.DstIn)
+                    },
+            )
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -113,10 +130,10 @@ private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>) 
                 textDecoration = if (first?.checked == true) TextDecoration.LineThrough else null,
                 modifier = Modifier.padding(end = 20.dp),
             )
-            if (photos.isNotEmpty()) {
+            if (thumbs.isNotEmpty()) {
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(3) { i ->
-                        val file = photos.getOrNull(i)
+                        val file = thumbs.getOrNull(i)
                         Box(Modifier.weight(1f).aspectRatio(1f)) {
                             if (file != null) {
                                 val bmp = rememberImage(vm.attachmentFile(file))
@@ -127,8 +144,8 @@ private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>) 
                                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
                                     )
                                 }
-                                if (i == 2 && photos.size > 3) {
-                                    Text("+${photos.size - 3}", color = Color.White, modifier = Modifier.align(Alignment.Center))
+                                if (i == 2 && thumbs.size > 3) {
+                                    Text("+${thumbs.size - 3}", color = Color.White, modifier = Modifier.align(Alignment.Center))
                                 }
                             }
                         }
@@ -139,8 +156,8 @@ private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>) 
             lines.drop(1).take(10).forEach { line ->
                 val done = line.checked == true
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (line.checked != null) {
-                        Text(if (done) "☑" else "☐", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    if (line.checked != null || line.bullet) {
+                        Text(if (line.bullet) "•" else if (done) "☑" else "☐", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(

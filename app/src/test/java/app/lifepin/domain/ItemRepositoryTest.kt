@@ -146,6 +146,24 @@ class ItemRepositoryTest {
     }
 
     @Test
+    fun noteText_bulletAndImageLines() {
+        val raw = "![](a.jpg)\ntitle\n• point\n![](b.jpg)"
+        assertEquals(raw, NoteText.serialize(NoteText.parse(raw)))
+        assertEquals(raw, NoteText.normalize("$raw\n"))
+        assertEquals("title", NoteText.title(raw))
+        assertEquals("title\n• point", NoteText.share(raw))
+    }
+
+    @Test
+    fun removingCoverPhotoClearsCover() = runTest {
+        val id = repo.add("hello")!!
+        repo.addAttachment(id, "a.jpg")
+        repo.setCover(id, "a.jpg")
+        repo.removeAttachment(repo.observeAttachments(id).first().single())
+        assertEquals(null, dao.getById(id)!!.cover)
+    }
+
+    @Test
     fun deleteFolder_movesNotesToArchive() = runTest {
         val folder = repo.createFolder("work")!!
         val id = repo.add("hello", folderId = folder)!!

@@ -149,16 +149,16 @@ class ItemRepository(
         return true
     }
 
-    suspend fun createFolder(name: String): Long? {
+    suspend fun createFolder(name: String, icon: String? = null, color: Int? = null): Long? {
         val clean = name.trim()
         if (clean.isEmpty()) return null
-        return dao.insertFolder(FolderEntity(name = clean, createdAt = now()))
+        return dao.insertFolder(FolderEntity(name = clean, createdAt = now(), icon = icon, color = color))
     }
 
-    suspend fun renameFolder(id: Long, name: String) {
+    suspend fun updateFolder(id: Long, name: String, icon: String?, color: Int?) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        dao.renameFolder(id, clean)
+        dao.updateFolder(id, clean, icon, color)
         onChanged()
     }
 
@@ -176,5 +176,27 @@ class ItemRepository(
     suspend fun removeAttachment(attachment: AttachmentEntity) {
         dao.deleteAttachment(attachment.id)
         deleteFile(attachment.file)
+        val item = dao.getById(attachment.itemId) ?: return
+        if (item.cover == attachment.file) setCover(item.id, null)
+    }
+
+    /** ตั้งหรือเอาปกออก ตำแหน่งกลับไปกึ่งกลางเสมอ */
+    suspend fun setCover(id: Long, file: String?) {
+        val item = dao.getById(id) ?: return
+        dao.update(item.copy(cover = file, coverX = 50f, coverY = 50f, coverScale = 1f, updatedAt = now()))
+        onChanged()
+    }
+
+    suspend fun setCoverPosition(id: Long, x: Float, y: Float, scale: Float) {
+        val item = dao.getById(id) ?: return
+        dao.update(
+            item.copy(
+                coverX = x.coerceIn(0f, 100f),
+                coverY = y.coerceIn(0f, 100f),
+                coverScale = scale.coerceIn(1f, 3f),
+                updatedAt = now(),
+            ),
+        )
+        onChanged()
     }
 }

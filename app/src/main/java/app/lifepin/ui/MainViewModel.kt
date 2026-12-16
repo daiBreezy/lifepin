@@ -111,8 +111,16 @@ class MainViewModel(
         viewModelScope.launch { settings.setCardView(on) }
     }
 
-    fun renameFolder(id: Long, name: String) {
-        viewModelScope.launch { repo.renameFolder(id, name) }
+    fun updateFolder(id: Long, name: String, icon: String?, color: Int?) {
+        viewModelScope.launch { repo.updateFolder(id, name, icon, color) }
+    }
+
+    fun setCover(id: Long, file: String?) {
+        viewModelScope.launch { repo.setCover(id, file) }
+    }
+
+    fun setCoverPosition(id: Long, x: Float, y: Float, scale: Float) {
+        viewModelScope.launch { repo.setCoverPosition(id, x, y, scale) }
     }
 
     fun deleteFolder(id: Long) {
@@ -194,8 +202,8 @@ class MainViewModel(
         viewModelScope.launch { repo.restore(id) }
     }
 
-    fun createFolder(name: String) {
-        viewModelScope.launch { repo.createFolder(name) }
+    fun createFolder(name: String, icon: String?, color: Int?) {
+        viewModelScope.launch { repo.createFolder(name, icon, color) }
     }
 
     fun attachPhoto(itemId: Long, source: Uri) {

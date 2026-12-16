@@ -57,8 +57,8 @@ interface ItemDao {
     )
     fun observeFolders(): Flow<List<FolderWithCount>>
 
-    @Query("UPDATE folder SET name = :name WHERE id = :id")
-    suspend fun renameFolder(id: Long, name: String)
+    @Query("UPDATE folder SET name = :name, icon = :icon, color = :color WHERE id = :id")
+    suspend fun updateFolder(id: Long, name: String, icon: String?, color: Int?)
 
     @Query("DELETE FROM folder WHERE id = :id")
     suspend fun deleteFolder(id: Long)

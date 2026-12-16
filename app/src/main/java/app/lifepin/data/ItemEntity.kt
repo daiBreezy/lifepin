@@ -26,4 +26,10 @@ data class ItemEntity(
     @ColumnInfo(name = "expires_at") val expiresAt: Long? = null,
     /** null = Quick Note, ไม่ใช่ null = โฟลเดอร์ที่ผู้ใช้สร้าง */
     @ColumnInfo(name = "folder_id") val folderId: Long? = null,
+    /** ชื่อไฟล์รูปที่ตั้งเป็นปก ว่าง = ไม่มีปก */
+    val cover: String? = null,
+    /** จุดโฟกัสของปก (0–100%) และอัตราขยาย (1–3) */
+    @ColumnInfo(name = "cover_x", defaultValue = "50") val coverX: Float = 50f,
+    @ColumnInfo(name = "cover_y", defaultValue = "50") val coverY: Float = 50f,
+    @ColumnInfo(name = "cover_scale", defaultValue = "1") val coverScale: Float = 1f,
 )

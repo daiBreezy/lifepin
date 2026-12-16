@@ -160,7 +160,12 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                 onAllow = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                 onSkip = { viewModel.finishOnboarding() },
             )
-            true -> Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+            true -> Column(
+                Modifier
+                    .fillMaxSize()
+                    // หน้าโน้ตจัดเองเพื่อให้รูปปกชนขอบบนได้
+                    .then(if (route is Route.Note) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)),
+            ) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (val r = route) {
                         Route.Home -> HomeScreen(viewModel)

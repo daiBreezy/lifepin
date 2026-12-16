@@ -95,8 +95,8 @@ class FakeItemDao : ItemDao {
         attachments.value = attachments.value.filter { it.itemId != itemId }
     }
 
-    override suspend fun renameFolder(id: Long, name: String) {
-        folders.value = folders.value.map { if (it.id == id) it.copy(name = name) else it }
+    override suspend fun updateFolder(id: Long, name: String, icon: String?, color: Int?) {
+        folders.value = folders.value.map { if (it.id == id) it.copy(name = name, icon = icon, color = color) else it }
     }
 
     override suspend fun deleteFolder(id: Long) {

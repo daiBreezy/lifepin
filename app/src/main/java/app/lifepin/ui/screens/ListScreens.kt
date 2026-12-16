@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -56,6 +60,7 @@ import app.lifepin.ui.MainViewModel
 import app.lifepin.ui.Route
 import app.lifepin.ui.components.AuroraBackground
 import app.lifepin.ui.components.CardHeight
+import app.lifepin.ui.components.FolderIcons
 import app.lifepin.ui.components.FolderRow
 import app.lifepin.ui.components.NoteCardGrid
 import app.lifepin.ui.components.RowDivider
@@ -124,7 +129,8 @@ fun HomeScreen(vm: MainViewModel) {
                 item { SectionLabel(stringResource(R.string.section_folders)) }
                 items(folders, key = { it.folder.id }) { f ->
                     FolderRow(
-                        icon = LpIcons.Folder,
+                        icon = FolderIcons.vector(f.folder.icon),
+                        tint = FolderIcons.color(f.folder.color, c.accent),
                         title = f.folder.name,
                         subtitle = pluralStringResource(R.plurals.item_count, f.count, f.count),
                         onOpen = { vm.go(Route.Folder(f.folder.id)) },
@@ -157,20 +163,24 @@ fun HomeScreen(vm: MainViewModel) {
     }
 
     if (creating) {
-        FolderNameDialog(
+        FolderDialog(
             title = stringResource(R.string.new_folder_title),
-            initial = "",
+            initialName = "",
+            initialIcon = null,
+            initialColor = null,
             confirm = stringResource(R.string.action_create),
             onDismiss = { creating = false },
-        ) { vm.createFolder(it); creating = false }
+        ) { name, icon, color -> vm.createFolder(name, icon, color); creating = false }
     }
     renaming?.let { folder ->
-        FolderNameDialog(
+        FolderDialog(
             title = stringResource(R.string.edit_folder_title),
-            initial = folder.name,
+            initialName = folder.name,
+            initialIcon = folder.icon,
+            initialColor = folder.color,
             confirm = stringResource(R.string.action_done),
             onDismiss = { renaming = null },
-        ) { vm.renameFolder(folder.id, it); renaming = null }
+        ) { name, icon, color -> vm.updateFolder(folder.id, name, icon, color); renaming = null }
     }
     deleting?.let { f ->
         AlertDialog(
@@ -188,20 +198,74 @@ fun HomeScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun FolderNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var name by remember { mutableStateOf(initial) }
+private fun FolderDialog(
+    title: String,
+    initialName: String,
+    initialIcon: String?,
+    initialColor: Int?,
+    confirm: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String?, Int?) -> Unit,
+) {
+    val c = LifePinTheme.colors
+    var name by remember { mutableStateOf(initialName) }
+    var icon by remember { mutableStateOf(initialIcon ?: "folder") }
+    var color by remember { mutableStateOf(initialColor) }
+    val iconLabel = stringResource(R.string.folder_icon)
+    val colorLabel = stringResource(R.string.folder_color)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            androidx.compose.material3.OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(30) },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.folder_name_hint)) },
-            )
+            Column {
+                androidx.compose.material3.OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(30) },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.folder_name_hint)) },
+                )
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FolderIcons.colors.forEachIndexed { i, value ->
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .clickable(role = Role.RadioButton) { color = value }
+                                .semantics { contentDescription = "$colorLabel ${i + 1}" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(if (color == value) 32.dp else 22.dp)
+                                    .clip(CircleShape)
+                                    .background(FolderIcons.color(value, c.accent)),
+                            )
+                        }
+                    }
+                }
+                LazyVerticalGrid(GridCells.Adaptive(44.dp), Modifier.padding(top = 8.dp).height(200.dp)) {
+                    gridItems(FolderIcons.keys) { key ->
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(if (key == icon) c.cardAlt else Color.Transparent)
+                                .clickable(role = Role.RadioButton) { icon = key }
+                                .semantics { contentDescription = "$iconLabel $key" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                FolderIcons.vector(key),
+                                null,
+                                tint = if (key == icon) FolderIcons.color(color, c.accent) else c.muted,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
+            }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(confirm) } },
+        confirmButton = { TextButton(onClick = { onConfirm(name, icon, color) }, enabled = name.isNotBlank()) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
