@@ -47,7 +47,7 @@ class FakeItemDao : ItemDao {
         }
 
     override suspend fun latest(limit: Int): List<ItemEntity> =
-        items.value.filter { it.archivedAt == null }
+        items.value.filter { it.archivedAt == null && it.folderId == null }
             .sortedWith(compareByDescending<ItemEntity> { it.createdAt }.thenByDescending { it.id })
             .take(limit)
 
@@ -59,8 +59,13 @@ class FakeItemDao : ItemDao {
 
     override fun observeArchivedCount(): Flow<Int> = items.map { l -> l.count { it.archivedAt != null } }
 
+    override suspend fun getFolder(id: Long): FolderEntity? = folders.value.firstOrNull { it.id == id }
+
+    override suspend fun activeIn(folderId: Long): List<Long> =
+        items.value.filter { it.folderId == folderId && it.archivedAt == null }.map { it.id }
+
     override suspend fun insertFolder(folder: FolderEntity): Long {
-        val id = nextFolderId++
+        val id = if (folder.id > 0) folder.id else nextFolderId++
         folders.value = folders.value + folder.copy(id = id)
         return id
     }
@@ -105,9 +110,16 @@ class FakeItemDao : ItemDao {
 
     override suspend fun archiveFolderItems(folderId: Long, now: Long) {
         items.value = items.value.map {
-            if (it.folderId == folderId) it.copy(archivedAt = it.archivedAt ?: now, folderId = null, updatedAt = now) else it
+            if (it.folderId == folderId) it.copy(archivedAt = it.archivedAt ?: now, updatedAt = now) else it
         }
     }
+
+    override suspend fun archivedNow(): List<ItemEntity> = items.value.filter { it.archivedAt != null }
+
+    override suspend fun expired(now: Long): List<ItemEntity> =
+        items.value.filter { it.archivedAt == null && !it.pinned && it.expiresAt != null && it.expiresAt <= now }
+
+    override suspend fun folderExists(id: Long): Int = folders.value.count { it.id == id }
 
     override fun observeAllAttachments(): Flow<List<AttachmentEntity>> = attachments
 

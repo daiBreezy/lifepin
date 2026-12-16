@@ -2,4 +2,6 @@
 <paths>
     <!-- ไฟล์ชั่วคราวที่กล้องเขียนลง แล้วแอปย่อและย้ายไปเก็บถาวร -->
     <cache-path name="camera" path="camera/" />
+    <!-- ไฟล์แนบ ให้แอปอื่นเปิดดูได้ -->
+    <files-path name="attachments" path="attachments/" />
 </paths>

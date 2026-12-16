@@ -4,11 +4,13 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import app.lifepin.R
 import app.lifepin.data.AttachmentEntity
 import app.lifepin.data.AttachmentStore
 import app.lifepin.data.FolderEntity
 import app.lifepin.data.FolderWithCount
 import app.lifepin.data.ItemEntity
+import app.lifepin.domain.FileRef
 import app.lifepin.domain.ItemRepository
 import app.lifepin.settings.AppSettings
 import app.lifepin.settings.ThemeMode
@@ -31,6 +33,9 @@ sealed interface Route {
     data object Settings : Route
     data class Note(val id: Long, val from: Route) : Route
 }
+
+/** ข้อความแจ้งสั้นๆ [undo] ถ้ามีจะแสดงปุ่มเลิกทำ */
+data class Message(val id: Long, val text: Int, val undo: (() -> Unit)? = null)
 
 class MainViewModel(
     private val repo: ItemRepository,
@@ -85,6 +90,13 @@ class MainViewModel(
         }
     }
 
+    val message = MutableStateFlow<Message?>(null)
+    private var messageId = 0L
+
+    fun notify(text: Int, undo: (() -> Unit)? = null) {
+        message.value = Message(++messageId, text, undo)
+    }
+
     // ---- ข้อมูล ----
     val folders: StateFlow<List<FolderWithCount>> =
         repo.observeFolders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -111,6 +123,31 @@ class MainViewModel(
         viewModelScope.launch { settings.setCardView(on) }
     }
 
+    val quickDays: StateFlow<Int> =
+        settings.quickDays.stateIn(viewModelScope, SharingStarted.Eagerly, 30)
+
+    private val _purgeSince = MutableStateFlow(System.currentTimeMillis())
+    val purgeSince: StateFlow<Long> = _purgeSince
+
+    fun setQuickDays(days: Int) {
+        viewModelScope.launch {
+            settings.setQuickDays(days)
+            runMaintenance()
+        }
+    }
+
+    fun runMaintenance() {
+        viewModelScope.launch {
+            val since = settings.purgeSince(System.currentTimeMillis())
+            _purgeSince.value = since
+            repo.maintain(settings.quickDays.first(), since)
+        }
+    }
+
+    fun deleteForever(ids: Set<Long>) {
+        viewModelScope.launch { repo.deleteForever(ids) }
+    }
+
     fun updateFolder(id: Long, name: String, icon: String?, color: Int?) {
         viewModelScope.launch { repo.updateFolder(id, name, icon, color) }
     }
@@ -124,7 +161,10 @@ class MainViewModel(
     }
 
     fun deleteFolder(id: Long) {
-        viewModelScope.launch { repo.deleteFolder(id) }
+        viewModelScope.launch {
+            val undo = repo.deleteFolderWithUndo(id)
+            notify(R.string.toast_folder_deleted) { viewModelScope.launch { undo() } }
+        }
     }
 
     fun itemsIn(folderId: Long): Flow<List<ItemEntity>> = repo.observeInFolder(folderId)
@@ -164,8 +204,14 @@ class MainViewModel(
 
     // ---- การแก้ไข ----
     /** โน้ตใหม่จากเสียงเข้า Quick Note */
+    /** โน้ตเสียงที่เพิ่งบันทึก รอเล่นภาพข้อความบินเข้ารายการ (รหัส, ข้อความ) */
+    val flight = MutableStateFlow<Pair<Long, String>?>(null)
+
     fun addQuick(text: String, lang: String?) {
-        viewModelScope.launch { repo.add(text, folderId = null, lang = lang) }
+        viewModelScope.launch {
+            val id = repo.add(text, folderId = null, lang = lang)
+            if (id != null && route.value == Route.Quick && !cardView.value) flight.value = id to text else notify(R.string.toast_saved)
+        }
     }
 
     fun saveText(id: Long, raw: String) {
@@ -179,11 +225,23 @@ class MainViewModel(
     }
 
     fun togglePin(id: Long) {
-        viewModelScope.launch { repo.togglePin(id) }
+        viewModelScope.launch {
+            repo.togglePin(id)
+            val pinned = repo.observeItem(id).first()?.pinned == true
+            notify(if (pinned) R.string.toast_pinned else R.string.toast_unpinned)
+        }
     }
 
     fun archive(id: Long) {
-        viewModelScope.launch { repo.archive(id) }
+        viewModelScope.launch {
+            archiveWithUndo(id)
+        }
+    }
+
+    private suspend fun archiveWithUndo(id: Long) {
+        val before = repo.snapshot(id) ?: return
+        repo.archive(id)
+        notify(R.string.toast_deleted) { viewModelScope.launch { repo.putBack(before) } }
     }
 
     /** เก็บเข้า Archive จากหน้าแก้ไข แล้วย้อนกลับ */
@@ -191,7 +249,7 @@ class MainViewModel(
         val raw = editorRaw
         viewModelScope.launch {
             if (raw != null) repo.saveText(id, raw)
-            repo.archive(id)
+            archiveWithUndo(id)
         }
         editorRaw = null
         val r = _route.value
@@ -218,6 +276,21 @@ class MainViewModel(
     }
 
     fun newCameraUri(): Uri = store.newCameraUri()
+
+    /** ไฟล์ที่เพิ่งแนบ รอให้หน้าแก้ไขใส่เป็นบรรทัดในโน้ต (ต้องจำชื่อเดิมไว้) */
+    val pendingFiles = MutableStateFlow<Map<String, FileRef>>(emptyMap())
+
+    fun attachFile(itemId: Long, source: Uri) {
+        viewModelScope.launch {
+            val (stored, size, name) = store.importFile(source) ?: return@launch
+            pendingFiles.value = pendingFiles.value + (stored to FileRef(stored, size, name))
+            repo.addAttachment(itemId, stored)
+        }
+    }
+
+    fun shareUri(stored: String): Uri = store.shareUri(stored)
+
+    fun photoFile(name: String): java.io.File = store.file(name)
 
     class Factory(
         private val repo: ItemRepository,

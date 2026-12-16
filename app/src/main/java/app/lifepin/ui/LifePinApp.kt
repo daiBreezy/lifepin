@@ -49,6 +49,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lifepin.ui.components.Notice
+import app.lifepin.ui.components.NoticeBar
+import app.lifepin.ui.components.RecordingBackground
+import app.lifepin.voice.VoiceState
 import app.lifepin.R
 import app.lifepin.settings.ThemeMode
 import app.lifepin.ui.components.LpIcons
@@ -122,7 +126,7 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
         viewModel.finishOnboarding()
     }
 
-    // รูปแนบ: จำว่ากำลังแนบให้โน้ตไหน (รองรับกล้องที่ทำให้ Activity ถูกสร้างใหม่ไม่ได้ในกรณีนี้ เก็บไว้ใน remember)
+    // รูปแนบ: จำว่ากำลังแนบให้โน้ตไหน
     var photoTarget by remember { mutableStateOf(-1L) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -131,6 +135,9 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
     }
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && photoTarget >= 0) viewModel.attachPhoto(photoTarget, uri)
+    }
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && photoTarget >= 0) viewModel.attachFile(photoTarget, uri)
     }
     val photos = remember {
         PhotoActions(
@@ -154,6 +161,14 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
+        val message by viewModel.message.collectAsStateWithLifecycle()
+        val partial by speech.partial.collectAsStateWithLifecycle()
+        if (onboardingDone == true) {
+            RecordingBackground(
+                active = route == Route.Quick && (voiceState is VoiceState.Listening || voiceState is VoiceState.Starting),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         when (onboardingDone) {
             null -> Unit
             false -> OnboardingScreen(
@@ -177,6 +192,7 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                             voiceState = voiceState,
                             voiceMessage = voiceMessage,
                             micDenied = !hasMic && denied,
+                            partial = partial,
                             onMicPress = {
                                 if (hasMic) {
                                     speech.start(VoiceRequest(voiceLanguage, holdToTalk = true))
@@ -192,9 +208,12 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                                 )
                             },
                         )
-                        Route.Widget -> WidgetScreen()
+                        Route.Widget -> WidgetScreen(viewModel, dark)
                         Route.Settings -> SettingsScreen(viewModel)
-                        is Route.Note -> NoteScreen(viewModel, r.id, photos.camera, photos.gallery)
+                        is Route.Note -> NoteScreen(viewModel, r.id, photos.camera, photos.gallery) { id ->
+                            photoTarget = id
+                            fileLauncher.launch(arrayOf("*/*"))
+                        }
                     }
                 }
                 if (route !is Route.Note) {
@@ -210,6 +229,12 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                     }
                 }
             }
+        }
+        message?.let { m ->
+            NoticeBar(
+                Notice(m.id, stringResource(m.text), m.undo),
+                Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 150.dp),
+            ) { viewModel.message.value = null }
         }
     }
 }

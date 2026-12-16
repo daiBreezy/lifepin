@@ -3,6 +3,8 @@ package app.lifepin.settings
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.lifepin.voice.VoiceLanguage
@@ -31,6 +33,17 @@ class AppSettings(context: Context) {
         store.edit { it[KEY_CARD_VIEW] = on }
     }
 
+    /** จำนวนวันที่ Quick Note อยู่ใน Archive ก่อนถูกลบถาวร */
+    val quickDays: Flow<Int> = store.data.map { it[KEY_QUICK_DAYS] ?: 30 }
+
+    suspend fun setQuickDays(days: Int) {
+        store.edit { it[KEY_QUICK_DAYS] = days }
+    }
+
+    /** เวลาที่การลบอัตโนมัติเริ่มทำงานครั้งแรก ของที่อยู่ใน Archive มาก่อนเริ่มนับจากตอนนี้ */
+    suspend fun purgeSince(now: Long): Long =
+        store.edit { if (it[KEY_PURGE_SINCE] == null) it[KEY_PURGE_SINCE] = now }[KEY_PURGE_SINCE] ?: now
+
     suspend fun setVoiceLanguage(language: VoiceLanguage) {
         store.edit { it[KEY_VOICE_LANG] = language.code }
     }
@@ -48,5 +61,7 @@ class AppSettings(context: Context) {
         val KEY_THEME = stringPreferencesKey("theme")
         val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val KEY_CARD_VIEW = booleanPreferencesKey("card_view")
+        val KEY_QUICK_DAYS = intPreferencesKey("quick_days")
+        val KEY_PURGE_SINCE = longPreferencesKey("purge_since")
     }
 }

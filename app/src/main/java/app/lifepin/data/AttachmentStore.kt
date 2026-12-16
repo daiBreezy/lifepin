@@ -59,6 +59,25 @@ class AttachmentStore(context: Context) {
         }.getOrNull()
     }
 
+    /** คัดลอกไฟล์ทั่วไปมาเก็บ ชื่อที่เก็บขึ้นต้นด้วย "file-" เพื่อแยกจากรูป คืน (ชื่อที่เก็บ, ขนาด, ชื่อเดิม) */
+    suspend fun importFile(source: Uri): Triple<String, Long, String>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val resolver = appContext.contentResolver
+            var name = "file"
+            resolver.query(source, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) name = it.getString(0) ?: name
+            }
+            val ext = name.substringAfterLast('.', "").filter { it.isLetterOrDigit() }.take(8)
+            val stored = "file-${UUID.randomUUID()}" + if (ext.isEmpty()) "" else ".$ext"
+            resolver.openInputStream(source)!!.use { input -> file(stored).outputStream().use { input.copyTo(it) } }
+            Triple(stored, file(stored).length(), name)
+        }.getOrNull()
+    }
+
+    /** Uri ให้แอปอื่นเปิดไฟล์แนบได้ */
+    fun shareUri(name: String): Uri =
+        FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file(name))
+
     private fun cleanCamera(source: Uri) {
         val last = source.lastPathSegment ?: return
         File(cameraDir, last.substringAfterLast('/')).delete()

@@ -3,11 +3,11 @@ package app.lifepin.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
@@ -42,6 +42,13 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
+import android.graphics.Bitmap
+import androidx.glance.appwidget.CheckboxDefaults
+import androidx.glance.layout.ContentScale
+import androidx.glance.unit.ColorProvider
+import app.lifepin.settings.AppSettings
+import app.lifepin.settings.ThemeMode
+import kotlinx.coroutines.flow.first
 import app.lifepin.AppGraph
 import app.lifepin.MainActivity
 import app.lifepin.R
@@ -60,104 +67,144 @@ fun widgetItemCount(widthDp: Float, heightDp: Float): Int = when {
 val ItemIdKey = ActionParameters.Key<Long>("item_id")
 
 class LifePinWidget : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Exact
+    // กำหนดขนาดตายตัว ระบบจะเลือกแบบที่ใส่พอดีเสมอ (โหมด Exact บาง Launcher หยิบเลย์เอาต์แนวนอนมาแสดง)
+    override val sizeMode: SizeMode = SizeMode.Responsive(
+        setOf(
+            DpSize(110.dp, 40.dp),
+            DpSize(110.dp, 110.dp),
+            DpSize(250.dp, 40.dp),
+            DpSize(250.dp, 110.dp),
+            DpSize(110.dp, 250.dp),
+            DpSize(250.dp, 250.dp),
+        ),
+    )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val items = AppGraph.repository(context).latest(WIDGET_MAX_ITEMS)
+        val repo = AppGraph.repository(context)
+        val items = repo.latest(WIDGET_MAX_ITEMS)
+        val dark = AppSettings(context).theme.first() == ThemeMode.DARK
+        val photos = repo.observePhotos().first()
+        val background = items.firstNotNullOfOrNull { photos[it.id]?.firstOrNull() }
+            ?.let { widgetBackground(AppGraph.attachments(context).file(it)) }
         provideContent {
-            GlanceTheme { WidgetContent(items) }
+            WidgetContent(items, background, WidgetColors.of(dark, onPhoto = background != null))
         }
     }
 }
 
 @Composable
-private fun WidgetContent(items: List<ItemEntity>) {
+private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: WidgetColors) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val count = widgetItemCount(size.width.value, size.height.value)
+    // เตี้ยมาก (2×1) เหลือแถวเดียว ไมค์อยู่ข้างๆ
+    val mini = size.height.value < 100f
+    val count = if (mini) 1 else widgetItemCount(size.width.value, size.height.value)
 
     // กว้างพอ (4 ช่อง) วางปุ่มไมค์ไว้ด้านขวาเพื่อไม่กินความสูงของรายการ แคบ (2 ช่อง) วางไว้ด้านล่าง
-    val micOnSide = size.width.value >= 200f
-    val rootModifier = GlanceModifier
+    val micOnSide = mini || size.width.value >= 200f
+    var rootModifier = GlanceModifier
         .fillMaxSize()
         .appWidgetBackground()
-        .background(GlanceTheme.colors.widgetBackground)
         .cornerRadius(24.dp)
-        .padding(12.dp)
+    rootModifier = if (background != null) {
+        rootModifier.background(ImageProvider(background), ContentScale.Crop)
+    } else {
+        rootModifier.background(ColorProvider(colors.bg))
+    }
+    rootModifier = rootModifier.padding(12.dp)
 
     if (micOnSide) {
-        Row(modifier = rootModifier) {
-            ItemsList(context, items, count, GlanceModifier.defaultWeight().fillMaxHeight())
+        Row(modifier = rootModifier, verticalAlignment = Alignment.CenterVertically) {
+            ItemsList(context, items, count, colors, mini, GlanceModifier.defaultWeight().fillMaxHeight())
             Spacer(GlanceModifier.width(8.dp))
             Column(
                 modifier = GlanceModifier.fillMaxHeight(),
-                verticalAlignment = Alignment.Bottom,
-            ) { MicButton(context) }
+                verticalAlignment = if (mini) Alignment.CenterVertically else Alignment.Bottom,
+            ) { MicButton(context, colors) }
         }
     } else {
         Column(modifier = rootModifier) {
-            ItemsList(context, items, count, GlanceModifier.defaultWeight().fillMaxWidth())
+            ItemsList(context, items, count, colors, mini, GlanceModifier.defaultWeight().fillMaxWidth())
             Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                MicButton(context)
+                MicButton(context, colors)
             }
         }
     }
 }
 
 @Composable
-private fun ItemsList(context: Context, items: List<ItemEntity>, count: Int, modifier: GlanceModifier) {
-    Column(modifier = modifier) {
+private fun ItemsList(context: Context, items: List<ItemEntity>, count: Int, colors: WidgetColors, mini: Boolean, modifier: GlanceModifier) {
+    Column(modifier = modifier, verticalAlignment = if (mini) Alignment.CenterVertically else Alignment.Top) {
         if (items.isEmpty()) {
             Text(
                 text = context.getString(R.string.widget_empty),
-                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
+                style = TextStyle(color = ColorProvider(colors.muted), fontSize = if (mini) 12.sp else 14.sp),
             )
         }
         items.take(count).forEach { item ->
-            ItemLine(context, item)
-            Spacer(GlanceModifier.height(4.dp))
+            ItemLine(context, item, colors, mini)
+            Spacer(GlanceModifier.height(2.dp))
         }
     }
 }
 
 @Composable
-private fun ItemLine(context: Context, item: ItemEntity) {
+private fun ItemLine(context: Context, item: ItemEntity, colors: WidgetColors, mini: Boolean) {
     val done = NoteText.isDone(item.text)
     val title = NoteText.title(item.text).ifEmpty { context.getString(R.string.untitled) }
-    if (NoteText.isTodo(item.text)) {
-        CheckBox(
-            checked = done,
-            onCheckedChange = actionRunCallback<ToggleTodoAction>(
-                actionParametersOf(ItemIdKey to item.id),
-            ),
-            text = title,
-            maxLines = 2,
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
-                fontSize = 14.sp,
-                textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
-            ),
-        )
-    } else {
-        Text(
-            text = title,
-            maxLines = 2,
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp, horizontal = 4.dp)
-                .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
-        )
+    val todo = NoteText.isTodo(item.text)
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        val modifier = GlanceModifier.defaultWeight()
+        if (todo) {
+            CheckBox(
+                checked = done,
+                onCheckedChange = actionRunCallback<ToggleTodoAction>(
+                    actionParametersOf(ItemIdKey to item.id),
+                ),
+                text = title,
+                maxLines = if (mini) 1 else 2,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = ColorProvider(colors.primary),
+                    uncheckedColor = ColorProvider(colors.primary),
+                ),
+                style = TextStyle(
+                    color = ColorProvider(if (done) colors.muted else colors.text),
+                    fontSize = if (mini) 13.sp else 14.sp,
+                    textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                ),
+                modifier = modifier,
+            )
+        } else {
+            Text(
+                text = title,
+                maxLines = if (mini) 1 else 2,
+                style = TextStyle(
+                    color = ColorProvider(colors.text),
+                    fontSize = if (mini) 13.sp else 14.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
+                modifier = modifier
+                    .padding(vertical = if (mini) 0.dp else 6.dp, horizontal = 4.dp)
+                    .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
+            )
+        }
+        if (item.pinned && !mini) {
+            // กล่องกว้างคงที่ ไม่ให้ไอคอนแย่งที่ของชื่อรายการ
+            Box(modifier = GlanceModifier.width(16.dp).height(30.dp), contentAlignment = Alignment.Center) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_pin),
+                    contentDescription = context.getString(R.string.due_pinned),
+                    colorFilter = ColorFilter.tint(ColorProvider(colors.primary)),
+                    modifier = GlanceModifier.size(14.dp),
+                )
+            }
+        }
     }
 }
 
 /** แตะแล้วเปิดแอปที่หน้า Quick Note และอัดทันที */
 @Composable
-private fun MicButton(context: Context) {
+private fun MicButton(context: Context, colors: WidgetColors) {
     val recordIntent = Intent(context, MainActivity::class.java)
         .setAction(MainActivity.ACTION_RECORD)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -165,14 +212,14 @@ private fun MicButton(context: Context) {
         modifier = GlanceModifier
             .size(48.dp)
             .cornerRadius(24.dp)
-            .background(GlanceTheme.colors.primary)
+            .background(ColorProvider(colors.primary))
             .clickable(actionStartActivity(recordIntent)),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             provider = ImageProvider(R.drawable.ic_mic),
             contentDescription = context.getString(R.string.widget_mic_description),
-            colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
+            colorFilter = ColorFilter.tint(ColorProvider(colors.onPrimary)),
             modifier = GlanceModifier.size(24.dp),
         )
     }

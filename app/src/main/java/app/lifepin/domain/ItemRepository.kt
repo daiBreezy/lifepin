@@ -20,7 +20,16 @@ class ItemRepository(
     private val deleteFile: (String) -> Unit = {},
 ) {
     companion object {
-        const val TEMP_LIFETIME_MS = 30L * 24 * 60 * 60 * 1000
+        const val DAY_MS = 24L * 60 * 60 * 1000
+        const val TEMP_LIFETIME_MS = 30 * DAY_MS
+        const val FOLDER_KEEP_DAYS = 30
+
+        /** เหลืออีกกี่วันก่อนถูกลบถาวร */
+        fun daysUntilPurge(item: ItemEntity, quickDays: Int, since: Long, now: Long): Int {
+            val keep = if (item.folderId == null) quickDays else FOLDER_KEEP_DAYS
+            val end = maxOf(item.archivedAt ?: now, since) + keep * DAY_MS
+            return ((end - now + DAY_MS - 1) / DAY_MS).toInt().coerceAtLeast(0)
+        }
     }
 
     // ---- อ่าน ----
@@ -46,7 +55,7 @@ class ItemRepository(
     fun observePhotos(): Flow<Map<Long, List<String>>> =
         dao.observeAllAttachments().map { list -> list.groupBy({ it.itemId }, { it.file }) }
 
-    /** รายการล่าสุดทุกโฟลเดอร์ สำหรับ Widget */
+    /** Quick Note ล่าสุด สำหรับ Widget */
     suspend fun latest(limit: Int): List<ItemEntity> = dao.latest(limit)
 
     // ---- เขียน ----
@@ -125,13 +134,23 @@ class ItemRepository(
         onChanged()
     }
 
+    suspend fun snapshot(id: Long): ItemEntity? = dao.getById(id)
+
+    /** เลิกทำการลบ: คืนรายการให้เหมือนก่อนลบทุกอย่าง (ไม่เริ่มนับ 30 วันใหม่) */
+    suspend fun putBack(item: ItemEntity) {
+        dao.update(item)
+        onChanged()
+    }
+
     /** กู้คืนจาก Archive รายการชั่วคราวเริ่มนับ 30 วันใหม่ */
     suspend fun restore(id: Long) {
         val item = dao.getById(id) ?: return
         if (item.archivedAt == null) return
         val t = now()
+        val folder = item.folderId?.takeIf { dao.folderExists(it) > 0 }
         dao.update(
             item.copy(
+                folderId = folder,
                 archivedAt = null,
                 updatedAt = t,
                 expiresAt = if (item.pinned) null else t + TEMP_LIFETIME_MS,
@@ -167,6 +186,42 @@ class ItemRepository(
         dao.archiveFolderItems(id, now())
         dao.deleteFolder(id)
         onChanged()
+    }
+
+    /** ลบโฟลเดอร์แล้วคืนฟังก์ชันเลิกทำ */
+    suspend fun deleteFolderWithUndo(id: Long): suspend () -> Unit {
+        val folder = dao.getFolder(id)
+        val moved = dao.activeIn(id).mapNotNull { dao.getById(it) }
+        deleteFolder(id)
+        return {
+            if (folder != null) {
+                dao.insertFolder(folder)
+                moved.forEach { dao.update(it) }
+                onChanged()
+            }
+        }
+    }
+
+    /** ลบถาวร พร้อมไฟล์รูป */
+    suspend fun deleteForever(ids: Collection<Long>) {
+        ids.forEach { id ->
+            dao.attachmentsOf(id).forEach { deleteFile(it.file) }
+            dao.deleteAttachmentsOf(id)
+            dao.delete(id)
+        }
+        if (ids.isNotEmpty()) onChanged()
+    }
+
+    /**
+     * งานดูแลข้อมูล: รายการชั่วคราวครบอายุย้ายไป Archive (to-do ที่ยังไม่เสร็จไม่ถูกย้าย)
+     * และของใน Archive ที่ครบกำหนดถูกลบถาวร
+     */
+    suspend fun maintain(quickDays: Int, since: Long) {
+        val t = now()
+        dao.expired(t)
+            .filterNot { NoteText.isTodo(it.text) && !NoteText.isDone(it.text) }
+            .forEach { archive(it.id) }
+        deleteForever(dao.archivedNow().filter { daysUntilPurge(it, quickDays, since, now()) == 0 }.map { it.id })
     }
 
     suspend fun addAttachment(itemId: Long, file: String) {

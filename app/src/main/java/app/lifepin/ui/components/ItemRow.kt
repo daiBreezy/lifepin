@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import app.lifepin.R
 import app.lifepin.data.ItemEntity
 import app.lifepin.domain.NoteText
@@ -61,7 +63,7 @@ fun dueLabel(item: ItemEntity, nowMs: Long): Pair<String, Boolean> {
         item.pinned -> stringResource(R.string.due_pinned) to false
         todoOpen -> "" to false
         else -> {
-            val left = (((item.expiresAt ?: nowMs) - nowMs + DAY_MS - 1) / DAY_MS).toInt().coerceAtLeast(0)
+            val left = (((item.expiresAt ?: nowMs) - nowMs + DAY_MS - 1) / DAY_MS).toInt().coerceIn(0, 30)
             if (left <= 3) {
                 pluralStringResource(R.plurals.due_archive_soon, left, left) to true
             } else {
@@ -105,7 +107,7 @@ fun SwipeItemRow(
 
     fun settle() = scope.launch {
         val target = when {
-            offset.value < -revealPx / 2 -> -revealPx
+            offset.value < -revealPx / 4 -> -revealPx / 2
             offset.value > revealPx / 2 -> revealPx
             else -> 0f
         }
@@ -121,12 +123,30 @@ fun SwipeItemRow(
             val leftW = with(density) { offset.value.coerceAtLeast(0f).toDp() }
             val rightW = with(density) { (-offset.value).coerceAtLeast(0f).toDp() }
 
+            var picking by remember { mutableStateOf(false) }
             Row(Modifier.width(leftW).fillMaxHeight()) {
-                RevealButton(LpIcons.Camera, stringResource(R.string.action_camera), c.cardAlt, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)) {
-                    close(); onCamera()
-                }
-                RevealButton(LpIcons.Image, stringResource(R.string.action_gallery), c.cardAlt, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)) {
-                    close(); onGallery()
+                RevealButton(
+                    if (item.pinned) LpIcons.Pin else LpIcons.PinOutline,
+                    stringResource(if (item.pinned) R.string.action_unpin else R.string.action_pin),
+                    c.accent,
+                    c.onAccent,
+                    Modifier.weight(1f),
+                ) { close(); onTogglePin() }
+                Box(Modifier.weight(1f)) {
+                    RevealButton(
+                        LpIcons.Camera, stringResource(R.string.action_photo), c.cardAlt,
+                        MaterialTheme.colorScheme.onSurface, Modifier.fillMaxSize(),
+                    ) { picking = true }
+                    DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_camera)) },
+                            onClick = { picking = false; close(); onCamera() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_gallery)) },
+                            onClick = { picking = false; close(); onGallery() },
+                        )
+                    }
                 }
             }
 
@@ -142,7 +162,7 @@ fun SwipeItemRow(
                             onDragCancel = { settle() },
                         ) { change, dx ->
                             change.consume()
-                            scope.launch { offset.snapTo((offset.value + dx).coerceIn(-revealPx, revealPx)) }
+                            scope.launch { offset.snapTo((offset.value + dx).coerceIn(-revealPx / 2, revealPx)) }
                         }
                     }
                     .clickable(role = Role.Button) { if (offset.value != 0f) close() else onOpen() }
@@ -168,6 +188,7 @@ fun SwipeItemRow(
                         textDecoration = if (done) TextDecoration.LineThrough else null,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().flightSlot(item.id),
                     )
                     if (due.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                         if (item.pinned) {
@@ -191,18 +212,7 @@ fun SwipeItemRow(
 
             Row(Modifier.width(rightW).fillMaxHeight()) {
                 RevealButton(
-                    if (item.pinned) LpIcons.Pin else LpIcons.PinOutline,
-                    stringResource(if (item.pinned) R.string.action_unpin else R.string.action_pin),
-                    c.accent,
-                    c.onAccent,
-                    Modifier.weight(1f),
-                ) { close(); onTogglePin() }
-                RevealButton(
-                    LpIcons.Archive,
-                    stringResource(R.string.action_archive),
-                    c.cardAlt,
-                    MaterialTheme.colorScheme.onSurface,
-                    Modifier.weight(1f),
+                    LpIcons.Trash, stringResource(R.string.action_delete), c.cardAlt, c.warn, Modifier.weight(1f),
                 ) { close(); onArchive() }
             }
         }

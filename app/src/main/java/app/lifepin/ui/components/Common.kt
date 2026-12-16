@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -45,6 +46,23 @@ import java.io.File
 val CardHeight = 76.dp
 val CardGap = 10.dp
 val CardShape = RoundedCornerShape(22.dp)
+
+/** ปุ่มกลมลอยมุมขวาล่าง */
+@Composable
+fun FabButton(icon: ImageVector, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = LifePinTheme.colors
+    Box(
+        modifier
+            .padding(end = 48.dp, bottom = 48.dp)
+            .size(60.dp)
+            .shadow(8.dp, CircleShape)
+            .clip(CircleShape)
+            .background(c.accent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = c.onAccent, modifier = Modifier.size(28.dp)) }
+}
 
 /** หัวหน้าจอ: ปุ่มย้อนกลับ (ถ้ามี) + ชื่อ + ปุ่มด้านขวา */
 @Composable
@@ -65,7 +83,7 @@ fun TitleBar(
         }
         Text(
             title,
-            style = MaterialTheme.typography.displaySmall,
+            style = if (onBack == null) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

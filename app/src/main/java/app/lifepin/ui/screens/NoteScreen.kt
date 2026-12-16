@@ -92,6 +92,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import kotlin.math.roundToInt
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import app.lifepin.domain.Span
+import app.lifepin.domain.Styles
+import app.lifepin.ui.components.FileRow
+import app.lifepin.ui.components.NoteTable
+import app.lifepin.ui.components.SpanTransformation
+import app.lifepin.ui.components.TableAction
+import app.lifepin.ui.components.TextColors
+import app.lifepin.ui.components.ToolText
+import app.lifepin.ui.components.ConfirmDialog
+import app.lifepin.ui.components.ShareSheet
 import app.lifepin.R
 import app.lifepin.data.AttachmentEntity
 import app.lifepin.domain.NoteLine
@@ -102,7 +118,6 @@ import app.lifepin.ui.components.IconAction
 import app.lifepin.ui.components.LpIcons
 import app.lifepin.ui.components.CoverCropDialog
 import app.lifepin.ui.components.CoverImage
-import app.lifepin.ui.components.shareNote
 import app.lifepin.ui.components.rememberImage
 import app.lifepin.ui.theme.LifePinTheme
 import kotlinx.coroutines.FlowPreview
@@ -114,8 +129,13 @@ private class EditLine(val id: Long, line: NoteLine) {
     var value by mutableStateOf(TextFieldValue(line.text))
     var checked by mutableStateOf(line.checked)
     var bullet by mutableStateOf(line.bullet)
+    var spans by mutableStateOf(line.spans)
+    var size by mutableStateOf(line.size)
+    var table by mutableStateOf(line.table)
     val image = line.image
-    fun toNoteLine() = NoteLine(value.text, checked, bullet, image)
+    val file = line.file
+    val isBlock get() = image != null || table != null || file != null
+    fun toNoteLine() = NoteLine(value.text, checked, bullet, image, spans, size, table, file)
 }
 
 /** ตำแหน่งที่จะวางบรรทัดที่กำลังลาก [index] นับในรายการก่อนย้าย [cursor] คือเส้นบอกตำแหน่ง */
@@ -124,7 +144,7 @@ private class DropSpot(val index: Int, val cursor: Rect)
 /** หน้าแก้ไขโน้ตแบบ Free-form ไม่มีกรอบ บรรทัดแรกเป็นหัวข้อใหญ่ แต่ละบรรทัดเป็นช่องติ๊กได้ */
 @OptIn(FlowPreview::class)
 @Composable
-fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery: (Long) -> Unit) {
+fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery: (Long) -> Unit, onFile: (Long) -> Unit) {
     val c = LifePinTheme.colors
     val lines = remember(id) { mutableStateListOf<EditLine>() }
     var nextId by remember(id) { mutableLongStateOf(1L) }
@@ -135,7 +155,15 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
     val item by vm.item(id).collectAsStateWithLifecycle(null)
     val attachments by vm.attachments(id).collectAsStateWithLifecycle(emptyList())
     var viewing by remember { mutableStateOf<AttachmentEntity?>(null) }
+    val readOnly = item?.archivedAt != null
     var cropping by remember { mutableStateOf(false) }
+    // รูปแบบที่จะใช้กับตัวที่พิมพ์ต่อ
+    var typing by remember(id) { mutableStateOf(emptySet<String>()) }
+    var sizeMenu by remember { mutableStateOf(false) }
+    var colorMenu by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    var confirmBlock by remember { mutableStateOf<Long?>(null) }
+    val pendingFiles by vm.pendingFiles.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf<AttachmentEntity?>(null) }
     val bounds = remember(id) { HashMap<Long, Rect>() }
     var dragId by remember(id) { mutableLongStateOf(-1L) }
@@ -153,7 +181,7 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
         val saved = vm.item(id).first()
         val parsed = NoteText.parse(saved?.text.orEmpty())
         (if (parsed.isEmpty()) listOf(NoteLine("")) else parsed).forEach { lines.add(newLine(it)) }
-        if (lines.last().image != null) lines.add(newLine(NoteLine("")))
+        if (lines.last().isBlock) lines.add(newLine(NoteLine("")))
         loaded = true
         if (saved == null || NoteText.isBlank(saved.text)) pendingFocus = lines.first().id to 0
     }
@@ -162,22 +190,25 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
 
     /** ให้มีบรรทัดพิมพ์ต่อใต้รูปเสมอ */
     fun keepTrailingLine() {
-        if (lines.isEmpty() || lines.last().image != null) lines.add(newLine(NoteLine("")))
+        if (lines.isEmpty() || lines.last().isBlock) lines.add(newLine(NoteLine("")))
     }
 
     // รูปแนบที่ยังไม่อยู่ในเนื้อโน้ต (เพิ่งถ่าย/แนบ หรือแนบจากหน้าลิสต์) ใส่เป็นบรรทัดรูป
-    LaunchedEffect(loaded, attachments) {
+    LaunchedEffect(loaded, attachments, pendingFiles) {
         if (!loaded) return@LaunchedEffect
-        val used = lines.mapNotNull { it.image }.toSet()
-        val missing = attachments.filter { it.file !in used }
+        val used = lines.mapNotNull { it.image ?: it.file?.stored }.toSet()
+        val missing = attachments.filter { it.file !in used && (!it.file.startsWith("file-") || it.file in pendingFiles) }
         if (missing.isEmpty()) return@LaunchedEffect
         val focused = lines.indexOfFirst { it.id == focusedId }
         var at = when {
             focused < 0 -> if (lines.last().value.text.isEmpty() && lines.last().checked == null) lines.lastIndex else lines.size
-            lines[focused].value.text.isEmpty() && lines[focused].checked == null && !lines[focused].bullet -> focused
+            !lines[focused].isBlock && lines[focused].value.text.isEmpty() && lines[focused].checked == null && !lines[focused].bullet -> focused
             else -> focused + 1
         }
-        missing.forEach { lines.add(at++, newLine(NoteLine("", image = it.file))) }
+        missing.forEach {
+            val ref = pendingFiles[it.file]
+            lines.add(at++, newLine(if (ref != null) NoteLine("", file = ref) else NoteLine("", image = it.file)))
+        }
         keepTrailingLine()
     }
 
@@ -203,6 +234,12 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
     fun onChange(index: Int, nv: TextFieldValue) {
         val line = lines[index]
         if ('\n' !in nv.text) {
+            if (nv.text != line.value.text) {
+                line.spans = Styles.edit(line.value.text, nv.text, line.spans, typing)
+            } else if (nv.selection != line.value.selection) {
+                // ย้ายเคอร์เซอร์: ปุ่มรูปแบบแสดงตามตัวอักษรตรงนั้น
+                typing = Styles.at(line.spans, nv.selection.start)
+            }
             line.value = nv
             return
         }
@@ -221,9 +258,16 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
             partIdx++
         }
         val cursorInPart = nv.selection.start - acc
+        val full = Styles.edit(line.value.text, nv.text, line.spans, typing)
+        var offset = parts[0].length + 1
         line.value = TextFieldValue(parts[0])
+        line.spans = Styles.slice(full, 0, parts[0].length)
         val inherit = line.checked?.let { false }
-        val added = parts.drop(1).map { newLine(NoteLine(it, inherit, line.bullet)) }
+        val added = parts.drop(1).map {
+            val sliced = Styles.slice(full, offset, offset + it.length)
+            offset += it.length + 1
+            newLine(NoteLine(it, inherit, line.bullet, spans = sliced))
+        }
         lines.addAll(index + 1, added)
         val target = if (partIdx == 0) line.id else added[partIdx - 1].id
         pendingFocus = target to cursorInPart
@@ -238,13 +282,14 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
         }
         if (index == 0) return false
         val prev = lines[index - 1]
-        if (prev.image != null) {
+        if (prev.isBlock) {
             // ลบบรรทัดว่างใต้รูปได้ ยกเว้นบรรทัดสุดท้าย
             if (line.value.text.isNotEmpty() || index == lines.lastIndex) return false
             lines.removeAt(index)
             return true
         }
         val joinAt = prev.value.text.length
+        prev.spans = prev.spans + line.spans.map { Span(it.start + joinAt, it.end + joinAt, it.style) }
         prev.value = TextFieldValue(prev.value.text + line.value.text)
         lines.removeAt(index)
         requesters.remove(line.id)
@@ -253,7 +298,52 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
     }
 
     fun currentTextLine(): EditLine? =
-        lines.firstOrNull { it.id == focusedId && it.image == null } ?: lines.firstOrNull { it.image == null }
+        lines.firstOrNull { it.id == focusedId && !it.isBlock } ?: lines.firstOrNull { !it.isBlock }
+
+    fun toggleStyle(style: String) {
+        val line = currentTextLine() ?: return
+        val sel = line.value.selection
+        if (sel.collapsed) {
+            typing = if (style in typing) typing - style else typing + style
+        } else {
+            line.spans = if (Styles.covers(line.spans, sel.min, sel.max, style)) {
+                Styles.remove(line.spans, sel.min, sel.max, style)
+            } else {
+                Styles.add(line.spans, sel.min, sel.max, style)
+            }
+        }
+    }
+
+    /** [index] 0 = สีปกติ */
+    fun setColor(index: Int) {
+        val line = currentTextLine() ?: return
+        val sel = line.value.selection
+        val all = (1..TextColors.size).map { "c$it" }
+        if (sel.collapsed) {
+            typing = typing - all.toSet() + if (index > 0) setOf("c$index") else emptySet()
+        } else {
+            var spans = line.spans
+            all.forEach { spans = Styles.remove(spans, sel.min, sel.max, it) }
+            line.spans = if (index > 0) Styles.add(spans, sel.min, sel.max, "c$index") else spans
+        }
+    }
+
+    fun insertTable() {
+        val at = lines.indexOfFirst { it.id == focusedId }.let { if (it < 0) lines.lastIndex else it }
+        lines.add(at + 1, newLine(NoteLine("", table = listOf(listOf("", ""), listOf("", "")))))
+        if (at + 2 > lines.lastIndex || lines[at + 2].isBlock) lines.add(at + 2, newLine(NoteLine("")))
+    }
+
+    fun tableAction(line: EditLine, action: TableAction) {
+        val cells = line.table ?: return
+        when (action) {
+            TableAction.ADD_ROW -> line.table = cells + listOf(cells[0].map { "" })
+            TableAction.ADD_COLUMN -> line.table = cells.map { it + "" }
+            TableAction.DROP_ROW -> if (cells.size > 1) line.table = cells.dropLast(1)
+            TableAction.DROP_COLUMN -> if (cells[0].size > 1) line.table = cells.map { it.dropLast(1) }
+            TableAction.DELETE -> confirmBlock = line.id
+        }
+    }
 
     fun toggleCheckbox() {
         val line = currentTextLine() ?: return
@@ -328,6 +418,7 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
             val edge = 120f
             if (pointer.y > area.bottom - edge) scroll.scrollBy(14f)
             if (pointer.y < area.top + edge) scroll.scrollBy(-14f)
+            sway *= 0.9f
             androidx.compose.runtime.withFrameNanos { }
         }
     }
@@ -358,7 +449,7 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                                 .padding(horizontal = 20.dp),
                         ) {
                             if (coverName != null) Spacer(Modifier.height(coverMax + statusTop + 12.dp))
-                            val firstText = lines.indexOfFirst { it.image == null }
+                            val firstText = lines.indexOfFirst { !it.isBlock }
                             var index = 0
                             while (index < lines.size) {
                                 val line = lines[index]
@@ -381,13 +472,13 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                                                             .alpha(if (dragId == cell.id) 0.25f else 1f)
                                                             .clip(RoundedCornerShape(14.dp))
                                                             .background(c.cardAlt)
-                                                            .then(dragHandle(cell.id) { at })
-                                                            .pointerInput(cell.id) {
+                                                            .pointerInput(cell.id, attachments) {
                                                                 detectTapGestures(
                                                                     onLongPress = {},
-                                                                    onTap = { viewing = attachments.firstOrNull { it.file == cell.image } },
+                                                                    onTap = { if (!readOnly) viewing = attachments.firstOrNull { it.file == cell.image } },
                                                                 )
                                                             }
+                                                            .then(dragHandle(cell.id) { at })
                                                             .semantics { contentDescription = label },
                                                     ) {
                                                         if (bmp != null) Image(bmp, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -400,12 +491,57 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                                     index += row.size
                                     continue
                                 }
+                                val table = line.table
+                                val attached = line.file
+                                if (table != null || attached != null) {
+                                    androidx.compose.runtime.key(line.id) {
+                                        var blockAt by remember { mutableStateOf(Offset.Zero) }
+                                        val context = LocalContext.current
+                                        val measure = Modifier
+                                            .onGloballyPositioned { blockAt = it.positionInRoot(); bounds[line.id] = Rect(it.positionInRoot(), it.size.toSize()) }
+                                            .alpha(if (dragId == line.id) 0.25f else 1f)
+                                        if (table != null) {
+                                            Box(measure) {
+                                                NoteTable(
+                                                    table,
+                                                    readOnly,
+                                                    onCell = { y, x, v ->
+                                                        line.table = line.table?.mapIndexed { r, row ->
+                                                            if (r == y) row.mapIndexed { col, old -> if (col == x) v else old } else row
+                                                        }
+                                                    },
+                                                    onAction = { tableAction(line, it) },
+                                                )
+                                            }
+                                        } else if (attached != null) {
+                                            FileRow(
+                                                attached,
+                                                readOnly,
+                                                measure
+                                                    .pointerInput(line.id) {
+                                                        detectTapGestures(onLongPress = {}, onTap = { openFile(context, vm.shareUri(attached.stored), attached.name) })
+                                                    }
+                                                    .then(dragHandle(line.id) { blockAt }),
+                                                onRemove = { confirmBlock = line.id },
+                                            )
+                                        }
+                                    }
+                                    index++
+                                    continue
+                                }
                                 val at0 = index
                                 androidx.compose.runtime.key(line.id) {
                                     val requester = requesters.getOrPut(line.id) { FocusRequester() }
                                     val isTitle = at0 == firstText && line.checked == null && !line.bullet
                                     val done = line.checked == true
-                                    val base = if (isTitle) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge
+                                    // ช่องติ๊กและหัวข้อย่อยเป็นขนาดปกติเสมอ
+                                    val size = if (line.checked != null || line.bullet) 'n' else line.size ?: if (isTitle) 'h' else 'n'
+                                    val base = when (size) {
+                                        'h' -> MaterialTheme.typography.titleLarge
+                                        'l' -> MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp)
+                                        's' -> MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp)
+                                        else -> MaterialTheme.typography.bodyLarge
+                                    }
                                     var rowAt by remember { mutableStateOf(Offset.Zero) }
                                     Row(
                                         Modifier
@@ -419,8 +555,8 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                                             Box(
                                                 Modifier
                                                     .size(36.dp)
-                                                    .then(dragHandle(line.id) { rowAt })
-                                                    .pointerInput(line.id) { detectTapGestures(onLongPress = {}, onTap = { line.checked = line.checked != true }) },
+                                                    .pointerInput(line.id) { detectTapGestures(onLongPress = {}, onTap = { if (!readOnly) line.checked = line.checked != true }) }
+                                                    .then(dragHandle(line.id) { rowAt }),
                                                 contentAlignment = Alignment.CenterStart,
                                             ) { CheckSquare(done) }
                                         } else if (line.bullet) {
@@ -434,12 +570,14 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                                             }
                                             BasicTextField(
                                                 value = line.value,
+                                                readOnly = readOnly,
                                                 onValueChange = { nv -> lines.indexOf(line).takeIf { it >= 0 }?.let { onChange(it, nv) } },
                                                 textStyle = base.copy(
                                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (done) 0.5f else 1f),
                                                     textDecoration = if (done) TextDecoration.LineThrough else null,
                                                 ),
                                                 cursorBrush = SolidColor(c.accent),
+                                                visualTransformation = SpanTransformation(line.spans, LifePinTheme.boldFamily),
                                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -468,14 +606,14 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                     Box(Modifier.fillMaxWidth().height(coverHeight + statusTop).background(c.card)) {
                         CoverImage(
                             vm.attachmentFile(coverName), item?.coverX ?: 50f, item?.coverY ?: 50f, item?.coverScale ?: 1f,
-                            Modifier.fillMaxSize().clickable { viewing = attachments.firstOrNull { it.file == coverName } },
+                            Modifier.fillMaxSize().clickable(enabled = !readOnly) { viewing = attachments.firstOrNull { it.file == coverName } },
                         )
                         val bg = MaterialTheme.colorScheme.background
                         Box(
                             Modifier.fillMaxWidth().height(statusTop + 72.dp)
                                 .background(Brush.verticalGradient(listOf(bg.copy(alpha = 0.88f), Color.Transparent))),
                         )
-                        if (coverHeight > 190.dp) {
+                        if (coverHeight > 190.dp && !readOnly) {
                             Box(
                                 Modifier
                                     .align(Alignment.BottomEnd)
@@ -497,32 +635,91 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                     IconAction(LpIcons.Back, stringResource(R.string.action_back), { vm.back() })
                     Spacer(Modifier.weight(1f))
                     val pinned = item?.pinned == true
+                    if (readOnly) {
+                        androidx.compose.material3.TextButton(onClick = { vm.restore(id); vm.back() }) {
+                            Text(stringResource(R.string.action_restore))
+                        }
+                    } else {
                     IconAction(
                         if (pinned) LpIcons.Pin else LpIcons.PinOutline,
                         stringResource(if (pinned) R.string.action_unpin else R.string.action_pin),
                         { vm.togglePin(id) },
                         tint = if (pinned) c.accent else MaterialTheme.colorScheme.onBackground,
                     )
-                    val context = LocalContext.current
-                    val shareLabel = stringResource(R.string.action_share)
-                    IconAction(LpIcons.Share, shareLabel, { shareNote(context, NoteText.share(raw()), shareLabel) })
-                    IconAction(LpIcons.Archive, stringResource(R.string.action_archive), { vm.archiveAndClose(id) })
+                    IconAction(LpIcons.Share, stringResource(R.string.action_share), { sharing = true })
+                    IconAction(LpIcons.Trash, stringResource(R.string.action_delete), { vm.archiveAndClose(id) })
+                    }
                 }
             }
 
-            Row(
+            val current = currentTextLine()
+            val selection = current?.value?.selection
+            fun styleOn(style: String) =
+                if (current != null && selection != null && !selection.collapsed) {
+                    Styles.covers(current.spans, selection.min, selection.max, style)
+                } else {
+                    style in typing
+                }
+            val plain = current != null && current.checked == null && !current.bullet
+            if (!readOnly) Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(c.card)
-                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.line), RoundedCornerShape(22.dp)),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.line), RoundedCornerShape(22.dp))
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                val divider: @Composable () -> Unit = {
+                    Box(Modifier.padding(horizontal = 4.dp).size(width = 1.dp, height = 24.dp).background(c.line))
+                }
                 IconAction(LpIcons.CheckboxToggle, stringResource(R.string.action_toggle_checkbox), { toggleCheckbox() })
                 IconAction(LpIcons.ListView, stringResource(R.string.action_bullet), { toggleBullet() })
+                IconAction(LpIcons.Table, stringResource(R.string.action_table), { insertTable() })
+                divider()
                 IconAction(LpIcons.Camera, stringResource(R.string.action_camera), { onCamera(id) })
                 IconAction(LpIcons.Image, stringResource(R.string.action_gallery), { onGallery(id) })
+                IconAction(LpIcons.Clip, stringResource(R.string.action_file), { onFile(id) })
+                divider()
+                val sizeBlocked = stringResource(R.string.size_blocked)
+                val context = LocalContext.current
+                Box {
+                    ToolText("Aa", stringResource(R.string.action_size), false, enabled = plain) {
+                        if (plain) sizeMenu = true else android.widget.Toast.makeText(context, sizeBlocked, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    DropdownMenu(expanded = sizeMenu, onDismissRequest = { sizeMenu = false }) {
+                        listOf('s' to R.string.size_small, 'n' to R.string.size_normal, 'l' to R.string.size_large, 'h' to R.string.size_heading)
+                            .forEach { (code, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(label)) },
+                                    onClick = { sizeMenu = false; current?.size = code },
+                                )
+                            }
+                    }
+                }
+                ToolText("B", stringResource(R.string.action_bold), styleOn("b"), weight = FontWeight.Bold) { toggleStyle("b") }
+                ToolText("I", stringResource(R.string.action_italic), styleOn("i"), style = FontStyle.Italic) { toggleStyle("i") }
+                ToolText("U", stringResource(R.string.action_underline), styleOn("u"), decoration = TextDecoration.Underline) { toggleStyle("u") }
+                ToolText("S", stringResource(R.string.action_strike), styleOn("s"), decoration = TextDecoration.LineThrough) { toggleStyle("s") }
+                divider()
+                Box {
+                    val picked = TextColors.indices.firstOrNull { styleOn("c${it + 1}") }
+                    ToolText("A", stringResource(R.string.action_color), false, color = picked?.let { TextColors[it] } ?: TextColors[3]) { colorMenu = true }
+                    DropdownMenu(expanded = colorMenu, onDismissRequest = { colorMenu = false }) {
+                        val names = androidx.compose.ui.res.stringArrayResource(R.array.text_colors)
+                        names.forEachIndexed { index, name ->
+                            DropdownMenuItem(
+                                text = { Text(name) },
+                                leadingIcon = {
+                                    Box(Modifier.size(18.dp).background(if (index == 0) MaterialTheme.colorScheme.onSurface else TextColors[index - 1], CircleShape))
+                                },
+                                onClick = { colorMenu = false; setColor(index) },
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -531,14 +728,6 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
         val rect = bounds[dragId]
         if (dragged != null && rect != null) {
             val spot = dropSpot()
-            val accent = c.accent
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                if (spot != null) {
-                    val r = spot.cursor.translate(-origin)
-                    drawRoundRect(accent, r.topLeft, r.size, CornerRadius(3f))
-                    drawCircle(accent, 9f, Offset(r.left + if (r.width > r.height) 0f else 3f, if (r.width > r.height) r.center.y else r.top))
-                }
-            }
             val angle by animateFloatAsState(sway, spring(dampingRatio = 0.5f, stiffness = 60f), label = "sway")
             val topLeft = pointer - grab - origin
             Box(
@@ -559,12 +748,20 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                     rememberImage(vm.attachmentFile(image))?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                 } else {
                     Text(
-                        dragged.value.text,
+                        dragged.file?.name ?: dragged.table?.firstOrNull()?.joinToString(" | ") ?: dragged.value.text,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp),
                     )
+                }
+            }
+            val accent = c.accent
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                if (spot != null) {
+                    val r = spot.cursor.translate(-origin)
+                    drawRoundRect(accent, r.topLeft, r.size, CornerRadius(3f))
+                    drawCircle(accent, 9f, Offset(r.left + if (r.width > r.height) 0f else 3f, if (r.width > r.height) r.center.y else r.top))
                 }
             }
         }
@@ -582,23 +779,42 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
         }
     }
 
+    confirmBlock?.let { blockId ->
+        val block = lines.firstOrNull { it.id == blockId }
+        ConfirmDialog(
+            stringResource(if (block?.table != null) R.string.delete_table_title else R.string.delete_file_title),
+            stringResource(R.string.delete_photo_body),
+            stringResource(R.string.action_delete),
+            onDismiss = { confirmBlock = null },
+        ) {
+            val stored = block?.file?.stored
+            lines.removeAll { it.id == blockId }
+            keepTrailingLine()
+            attachments.firstOrNull { it.file == stored }?.let { vm.removeAttachment(it) }
+            confirmBlock = null
+        }
+    }
+
     confirmDelete?.let { a ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text(stringResource(R.string.delete_photo_title)) },
-            text = { Text(stringResource(R.string.delete_photo_body)) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    lines.removeAll { it.image == a.file }
-                    keepTrailingLine()
-                    vm.removeAttachment(a)
-                    confirmDelete = null
-                }) { Text(stringResource(R.string.action_delete), color = c.warn) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
+        ConfirmDialog(
+            stringResource(R.string.delete_photo_title),
+            stringResource(R.string.delete_photo_body),
+            stringResource(R.string.action_delete),
+            onDismiss = { confirmDelete = null },
+        ) {
+            lines.removeAll { it.image == a.file }
+            keepTrailingLine()
+            vm.removeAttachment(a)
+            confirmDelete = null
+        }
+    }
+
+    if (sharing) {
+        ShareSheet(
+            NoteText.share(raw()),
+            photos = lines.count { it.image != null },
+            files = lines.count { it.file != null },
+        ) { sharing = false }
     }
 
     viewing?.let { a ->
@@ -634,5 +850,16 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                 }
             }
         }
+    }
+}
+
+private fun openFile(context: android.content.Context, uri: android.net.Uri, name: String) {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    val type = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+        .setDataAndType(uri, type)
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching { context.startActivity(intent) }.onFailure {
+        android.widget.Toast.makeText(context, R.string.no_app_for_file, android.widget.Toast.LENGTH_SHORT).show()
     }
 }

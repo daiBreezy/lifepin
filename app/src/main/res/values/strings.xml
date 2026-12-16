@@ -30,7 +30,6 @@
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_create">Create</string>
-    <string name="action_close">Close</string>
     <string name="action_archive">Archive</string>
     <string name="action_restore">Restore</string>
     <string name="action_pin">Pin</string>
@@ -83,7 +82,6 @@
     <string name="delete_folder_body">Its notes move to Archive and can be restored.</string>
     <string name="view_card">Card view</string>
     <string name="view_list">List view</string>
-    <string name="settings_version">Version %s</string>
     <string name="action_bullet">Bullet</string>
     <string name="action_set_cover">Set as cover</string>
     <string name="action_remove_cover">Remove cover</string>
@@ -94,4 +92,134 @@
     <string name="delete_photo_body">This cannot be undone.</string>
     <string name="folder_icon">Icon</string>
     <string name="folder_color">Color</string>
+    <string name="settings_version_label">Version</string>
+    <string name="section_latest">Latest</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="action_photo">Photo</string>
+    <string name="select_to_delete">Select to delete</string>
+    <string name="delete_all">Delete all</string>
+    <string name="delete_count">Delete (%d)</string>
+    <string name="archive_info">Deleted items stay here for 30 days (Quick Note: %d days). You can restore them; after that they are deleted permanently.</string>
+    <string name="purge_title">Permanently delete %d items?</string>
+    <string name="deleted_folder">Deleted folder</string>
+    <string name="settings_quick_days">Permanently delete Quick Notes after</string>
+    <plurals name="purge_days_left">
+        <item quantity="one">Deleted forever in %d day</item>
+        <item quantity="other">Deleted forever in %d days</item>
+    </plurals>
+    <plurals name="day_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="action_table">Table</string>
+    <string name="action_file">Attach file</string>
+    <string name="action_size">Text size</string>
+    <string name="action_bold">Bold</string>
+    <string name="action_italic">Italic</string>
+    <string name="action_underline">Underline</string>
+    <string name="action_strike">Strikethrough</string>
+    <string name="action_color">Text color</string>
+    <string name="size_small">Small</string>
+    <string name="size_normal">Normal</string>
+    <string name="size_large">Large</string>
+    <string name="size_heading">Heading</string>
+    <string name="size_blocked">Checkbox and bullet lines keep one size</string>
+    <string name="table_menu">Table options</string>
+    <string name="table_add_row">Add row</string>
+    <string name="table_add_column">Add column</string>
+    <string name="table_drop_row">Delete last row</string>
+    <string name="table_drop_column">Delete last column</string>
+    <string name="table_delete">Delete table</string>
+    <string name="delete_table_title">Delete this table?</string>
+    <string name="delete_file_title">Delete this file?</string>
+    <string name="no_app_for_file">No app can open this file</string>
+    <string-array name="text_colors">
+        <item>Default</item>
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Green</item>
+        <item>Blue</item>
+        <item>Purple</item>
+    </string-array>
+    <string name="toast_pinned">Pinned. Kept permanently</string>
+    <string name="toast_unpinned">Unpinned. 30 days restart</string>
+    <string name="toast_deleted">Deleted</string>
+    <string name="toast_folder_deleted">Folder deleted</string>
+    <string name="action_undo">Undo</string>
+    <string name="share_title">Share note</string>
+    <string name="share_photos">%d photos</string>
+    <string name="share_files">%d files</string>
+    <string name="share_not_included">Only the text is shared (%s not included)</string>
+    <string name="copy_text">Copy text</string>
+    <string name="copied">Copied</string>
+    <string name="search_icon">Search icons</string>
+    <string name="no_icon">No icon found</string>
+    <string name="custom_color">Custom color</string>
+    <string name="color_code">Color code</string>
+    <string-array name="folder_icon_names">
+        <item>folder</item>
+        <item>work</item>
+        <item>home</item>
+        <item>heart</item>
+        <item>star</item>
+        <item>bulb</item>
+        <item>cart</item>
+        <item>book</item>
+        <item>plane</item>
+        <item>money</item>
+        <item>music</item>
+        <item>flag</item>
+        <item>car</item>
+        <item>bike</item>
+        <item>bus</item>
+        <item>pin</item>
+        <item>globe</item>
+        <item>bag</item>
+        <item>gift</item>
+        <item>card</item>
+        <item>chart</item>
+        <item>calendar</item>
+        <item>clock</item>
+        <item>bell</item>
+        <item>camera</item>
+        <item>image</item>
+        <item>film</item>
+        <item>headphone</item>
+        <item>game</item>
+        <item>ball</item>
+        <item>gym</item>
+        <item>food</item>
+        <item>coffee</item>
+        <item>drink</item>
+        <item>cake</item>
+        <item>apple</item>
+        <item>health</item>
+        <item>pill</item>
+        <item>school</item>
+        <item>pen</item>
+        <item>doc</item>
+        <item>list</item>
+        <item>check</item>
+        <item>lock</item>
+        <item>key</item>
+        <item>tool</item>
+        <item>gear</item>
+        <item>code</item>
+        <item>laptop</item>
+        <item>phone</item>
+        <item>mail</item>
+        <item>chat</item>
+        <item>people</item>
+        <item>baby</item>
+        <item>pet</item>
+        <item>leaf</item>
+        <item>sun</item>
+        <item>moon</item>
+        <item>cloud</item>
+        <item>fire</item>
+    </string-array>
+    <string name="toast_saved">Saved</string>
+    <string name="widget_mock_title">Home screen (preview)</string>
+    <string name="widget_note">Shows Quick Notes only · Tap the mic to open Quick Note and record; it stops when you go quiet</string>
+    <string name="action_close">Close</string>
 </resources>

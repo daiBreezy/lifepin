@@ -155,6 +155,20 @@ class ItemRepositoryTest {
     }
 
     @Test
+    fun noteText_stylesTablesAndFiles() {
+        val lines = listOf(
+            NoteLine("hello", spans = listOf(Span(0, 2, "b")), size = 'l'),
+            NoteLine("", table = listOf(listOf("a", "b"), listOf("", "d"))),
+            NoteLine("", file = FileRef("file_x.pdf", 12, "report|v2.pdf")),
+        )
+        val raw = NoteText.serialize(lines)
+        assertEquals(lines, NoteText.parse(raw))
+        assertEquals("hello", NoteText.title(raw))
+        assertEquals("hello\na | b\n | d", NoteText.share(raw))
+        assertFalse(NoteText.isBlank(NoteText.serialize(lines.drop(1))))
+    }
+
+    @Test
     fun removingCoverPhotoClearsCover() = runTest {
         val id = repo.add("hello")!!
         repo.addAttachment(id, "a.jpg")
@@ -164,13 +178,39 @@ class ItemRepositoryTest {
     }
 
     @Test
+    fun maintain_archivesExpiredThenDeletesForever() = runTest {
+        val since = clock
+        val id = repo.add("old")!!
+        val todo = repo.add("- [ ] keep")!!
+        repo.addAttachment(id, "a.jpg")
+        clock += ItemRepository.TEMP_LIFETIME_MS
+        repo.maintain(7, since)
+        assertEquals(clock, dao.getById(id)!!.archivedAt)
+        assertEquals(null, dao.getById(todo)!!.archivedAt)
+        clock += 7 * ItemRepository.DAY_MS
+        repo.maintain(7, since)
+        assertEquals(null, dao.getById(id))
+        assertEquals(listOf("a.jpg"), deleted)
+    }
+
+    @Test
+    fun maintain_givesOldArchiveAFullPeriod() = runTest {
+        val id = repo.add("old")!!
+        repo.archive(id)
+        clock += 100 * ItemRepository.DAY_MS
+        repo.maintain(7, since = clock)
+        assertTrue(dao.getById(id) != null)
+    }
+
+    @Test
     fun deleteFolder_movesNotesToArchive() = runTest {
         val folder = repo.createFolder("work")!!
         val id = repo.add("hello", folderId = folder)!!
         repo.deleteFolder(folder)
         val item = dao.getById(id)!!
         assertEquals(clock, item.archivedAt)
-        assertEquals(null, item.folderId)
         assertTrue(repo.observeFolders().first().isEmpty())
+        repo.restore(id)
+        assertEquals(null, dao.getById(id)!!.folderId)
     }
 }

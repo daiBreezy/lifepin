@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * ห่อ [SpeechRecognizer] ต้องเรียกจาก main thread เท่านั้น
- * ไม่ขอผลบางส่วน ไม่แสดงข้อความระหว่างพูด ได้ผลสุดท้ายแล้วส่งให้ [onResult] ทันที (ไม่มีหน้ายืนยัน)
+ * ส่งข้อความระหว่างพูดออกทาง [partial] ได้ผลสุดท้ายแล้วส่งให้ [onResult] ทันที (ไม่มีหน้ายืนยัน)
  */
 class SpeechController(
     private val context: Context,
@@ -22,6 +22,10 @@ class SpeechController(
 
     private val _message = MutableStateFlow<VoiceMessage?>(null)
     val message: StateFlow<VoiceMessage?> = _message
+
+    /** ข้อความที่ได้ยินระหว่างพูด */
+    private val _partial = MutableStateFlow("")
+    val partial: StateFlow<String> = _partial
 
     private var recognizer: SpeechRecognizer? = null
     private var current: VoiceRequest? = null
@@ -38,6 +42,7 @@ class SpeechController(
             return false
         }
         _message.value = null
+        _partial.value = ""
         current = request
         val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also {
             it.setRecognitionListener(listener)
@@ -75,7 +80,7 @@ class SpeechController(
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, request.language.tag)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
             // โหมดแตะ: จบเองเมื่อเงียบสักพัก / โหมดกดค้าง: รอผู้ใช้ปล่อย จึงให้เงียบนานได้
@@ -106,6 +111,7 @@ class SpeechController(
         }
 
         override fun onError(error: Int) {
+            _partial.value = ""
             _state.value = VoiceState.Idle
             _message.value = voiceMessageForError(error)
         }
@@ -114,7 +120,10 @@ class SpeechController(
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
         override fun onEndOfSpeech() = Unit
-        override fun onPartialResults(partialResults: Bundle?) = Unit
+        override fun onPartialResults(partialResults: Bundle?) {
+            val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+            if (!text.isNullOrBlank()) _partial.value = text
+        }
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 }

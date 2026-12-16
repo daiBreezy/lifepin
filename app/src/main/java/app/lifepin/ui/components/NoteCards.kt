@@ -1,7 +1,5 @@
 package app.lifepin.ui.components
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,7 +41,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
@@ -55,21 +52,15 @@ import app.lifepin.R
 import app.lifepin.data.ItemEntity
 import app.lifepin.domain.NoteText
 import app.lifepin.ui.MainViewModel
+import app.lifepin.ui.screens.PhotoActions
 import app.lifepin.ui.theme.LifePinTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** เปิดแผ่นแชร์ของระบบด้วยข้อความของโน้ต */
-fun shareNote(context: Context, text: String, chooserTitle: String) {
-    if (text.isBlank()) return
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    context.startActivity(Intent.createChooser(send, chooserTitle))
-}
-
 /** มุมมองการ์ด 2 คอลัมน์ การ์ดสูงคงที่ */
 @Composable
-fun NoteCardGrid(vm: MainViewModel, items: List<ItemEntity>, bottomPadding: Dp) {
+fun NoteCardGrid(vm: MainViewModel, items: List<ItemEntity>, photoActions: PhotoActions, bottomPadding: Dp) {
     val photos by vm.photos.collectAsStateWithLifecycle()
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -79,16 +70,21 @@ fun NoteCardGrid(vm: MainViewModel, items: List<ItemEntity>, bottomPadding: Dp) 
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items, key = { it.id }) { item ->
-            NoteCard(vm, item, photos[item.id].orEmpty())
+            NoteCard(vm, item, photos[item.id].orEmpty(), photoActions)
         }
     }
 }
 
 @Composable
-private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>) {
+private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>, photoActions: PhotoActions) {
     val c = LifePinTheme.colors
-    val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    if (sharing) {
+        val parsed = NoteText.parse(item.text)
+        ShareSheet(NoteText.share(item.text), parsed.count { it.image != null }, parsed.count { it.file != null }) { sharing = false }
+    }
     val lines = NoteText.parse(item.text).filter { it.image == null && (it.text.isNotBlank() || it.checked != null) }
     val first = lines.firstOrNull()
     val date = remember(item.createdAt) { SimpleDateFormat("d MMM yy", Locale.getDefault()).format(Date(item.createdAt)) }
@@ -193,12 +189,26 @@ private fun NoteCard(vm: MainViewModel, item: ItemEntity, photos: List<String>) 
                     onClick = { menu = false; vm.togglePin(item.id) },
                 )
                 DropdownMenuItem(
-                    text = { Text(shareLabel) },
-                    onClick = { menu = false; shareNote(context, NoteText.share(item.text), shareLabel) },
+                    text = { Text(stringResource(R.string.action_photo)) },
+                    onClick = { menu = false; picking = true },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_archive)) },
+                    text = { Text(shareLabel) },
+                    onClick = { menu = false; sharing = true },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_delete)) },
                     onClick = { menu = false; vm.archive(item.id) },
+                )
+            }
+            DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_camera)) },
+                    onClick = { picking = false; photoActions.camera(item.id) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_gallery)) },
+                    onClick = { picking = false; photoActions.gallery(item.id) },
                 )
             }
         }

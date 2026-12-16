@@ -31,9 +31,9 @@ interface ItemDao {
     )
     fun observeInFolder(folderId: Long?): Flow<List<ItemEntity>>
 
-    /** ล่าสุดทุกโฟลเดอร์ (ไม่รวมที่ archive) ใช้กับ Widget */
+    /** Quick Note ล่าสุด (ไม่รวมที่ archive) ใช้กับ Widget */
     @Query(
-        "SELECT * FROM item WHERE archived_at IS NULL " +
+        "SELECT * FROM item WHERE archived_at IS NULL AND folder_id IS NULL " +
             "ORDER BY created_at DESC, id DESC LIMIT :limit",
     )
     suspend fun latest(limit: Int): List<ItemEntity>
@@ -44,7 +44,23 @@ interface ItemDao {
     @Query("SELECT COUNT(*) FROM item WHERE archived_at IS NOT NULL")
     fun observeArchivedCount(): Flow<Int>
 
+    @Query("SELECT * FROM item WHERE archived_at IS NOT NULL")
+    suspend fun archivedNow(): List<ItemEntity>
+
+    /** รายการชั่วคราวที่ครบอายุแล้ว */
+    @Query("SELECT * FROM item WHERE archived_at IS NULL AND pinned = 0 AND expires_at IS NOT NULL AND expires_at <= :now")
+    suspend fun expired(now: Long): List<ItemEntity>
+
     // ---- โฟลเดอร์ ----
+    @Query("SELECT * FROM folder WHERE id = :id")
+    suspend fun getFolder(id: Long): FolderEntity?
+
+    @Query("SELECT id FROM item WHERE folder_id = :folderId AND archived_at IS NULL")
+    suspend fun activeIn(folderId: Long): List<Long>
+
+    @Query("SELECT COUNT(*) FROM folder WHERE id = :id")
+    suspend fun folderExists(id: Long): Int
+
     @Insert
     suspend fun insertFolder(folder: FolderEntity): Long
 
@@ -63,8 +79,8 @@ interface ItemDao {
     @Query("DELETE FROM folder WHERE id = :id")
     suspend fun deleteFolder(id: Long)
 
-    /** ลบโฟลเดอร์: โน้ตย้ายไป Archive และไม่ผูกกับโฟลเดอร์ (กู้คืนแล้วไปอยู่ Quick Note) */
-    @Query("UPDATE item SET archived_at = COALESCE(archived_at, :now), folder_id = NULL, updated_at = :now WHERE folder_id = :folderId")
+    /** ลบโฟลเดอร์: โน้ตย้ายไป Archive (ยังจำโฟลเดอร์เดิมไว้ กู้คืนแล้วจึงไปอยู่ Quick Note) */
+    @Query("UPDATE item SET archived_at = COALESCE(archived_at, :now), updated_at = :now WHERE folder_id = :folderId")
     suspend fun archiveFolderItems(folderId: Long, now: Long)
 
     // ---- รูปแนบ ----
@@ -85,10 +101,10 @@ interface ItemDao {
 
     @Query(
         "SELECT a.item_id AS itemId, a.file AS file FROM attachment a " +
-            "WHERE a.id IN (SELECT MIN(id) FROM attachment GROUP BY item_id)",
+            "WHERE a.id IN (SELECT MIN(id) FROM attachment WHERE file NOT LIKE 'file-%' GROUP BY item_id)",
     )
     fun observeThumbs(): Flow<List<Thumb>>
 
-    @Query("SELECT * FROM attachment ORDER BY id")
+    @Query("SELECT * FROM attachment WHERE file NOT LIKE 'file-%' ORDER BY id")
     fun observeAllAttachments(): Flow<List<AttachmentEntity>>
 }

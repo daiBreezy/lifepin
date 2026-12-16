@@ -30,7 +30,6 @@
     <string name="action_back">ย้อนกลับ</string>
     <string name="action_cancel">ยกเลิก</string>
     <string name="action_create">สร้าง</string>
-    <string name="action_close">ปิด</string>
     <string name="action_archive">Archive</string>
     <string name="action_restore">กู้คืน</string>
     <string name="action_pin">Pin</string>
@@ -80,7 +79,6 @@
     <string name="delete_folder_body">โน้ตข้างในจะย้ายไป Archive และกู้คืนได้</string>
     <string name="view_card">มุมมองการ์ด</string>
     <string name="view_list">มุมมองรายการ</string>
-    <string name="settings_version">เวอร์ชัน %s</string>
     <string name="action_bullet">หัวข้อย่อย</string>
     <string name="action_set_cover">ตั้งเป็น Cover</string>
     <string name="action_remove_cover">เอา Cover ออก</string>
@@ -91,4 +89,132 @@
     <string name="delete_photo_body">ลบแล้วกู้คืนไม่ได้</string>
     <string name="folder_icon">ไอคอน</string>
     <string name="folder_color">สี</string>
+    <string name="settings_version_label">เวอร์ชัน</string>
+    <string name="section_latest">ล่าสุด</string>
+    <string name="delete_folder">ลบโฟลเดอร์</string>
+    <string name="action_photo">รูปภาพ</string>
+    <string name="select_to_delete">เลือกเพื่อลบ</string>
+    <string name="delete_all">ลบทั้งหมด</string>
+    <string name="delete_count">ลบ (%d)</string>
+    <string name="archive_info">ของที่ลบจะอยู่ที่นี่ 30 วัน (Quick Note %d วัน) กู้คืนได้ จากนั้นลบถาวรอัตโนมัติ</string>
+    <string name="purge_title">จะลบถาวร %d รายการจริงไหม?</string>
+    <string name="deleted_folder">โฟลเดอร์ที่ลบแล้ว</string>
+    <string name="settings_quick_days">ลบ Quick Note ถาวรใน</string>
+    <plurals name="purge_days_left">
+        <item quantity="other">ลบถาวรใน %d วัน</item>
+    </plurals>
+    <plurals name="day_count">
+        <item quantity="other">%d วัน</item>
+    </plurals>
+    <string name="action_table">ตาราง</string>
+    <string name="action_file">แนบไฟล์</string>
+    <string name="action_size">ขนาดตัวอักษร</string>
+    <string name="action_bold">ตัวหนา</string>
+    <string name="action_italic">ตัวเอียง</string>
+    <string name="action_underline">ขีดเส้นใต้</string>
+    <string name="action_strike">ขีดฆ่า</string>
+    <string name="action_color">สีตัวอักษร</string>
+    <string name="size_small">เล็ก</string>
+    <string name="size_normal">ปกติ</string>
+    <string name="size_large">ใหญ่</string>
+    <string name="size_heading">หัวข้อ</string>
+    <string name="size_blocked">ช่องติ๊กและหัวข้อย่อยเปลี่ยนขนาดไม่ได้</string>
+    <string name="table_menu">ตัวเลือกตาราง</string>
+    <string name="table_add_row">เพิ่มแถว</string>
+    <string name="table_add_column">เพิ่มคอลัมน์</string>
+    <string name="table_drop_row">ลบแถวสุดท้าย</string>
+    <string name="table_drop_column">ลบคอลัมน์สุดท้าย</string>
+    <string name="table_delete">ลบตาราง</string>
+    <string name="delete_table_title">จะลบตารางนี้จริงไหม?</string>
+    <string name="delete_file_title">จะลบไฟล์นี้จริงไหม?</string>
+    <string name="no_app_for_file">ไม่มีแอปที่เปิดไฟล์นี้ได้</string>
+    <string-array name="text_colors">
+        <item>ปกติ</item>
+        <item>แดง</item>
+        <item>ส้ม</item>
+        <item>เขียว</item>
+        <item>น้ำเงิน</item>
+        <item>ม่วง</item>
+    </string-array>
+    <string name="toast_pinned">Pin แล้ว เก็บถาวร</string>
+    <string name="toast_unpinned">ยกเลิก Pin นับ 30 วันใหม่</string>
+    <string name="toast_deleted">ลบแล้ว</string>
+    <string name="toast_folder_deleted">ลบโฟลเดอร์แล้ว</string>
+    <string name="action_undo">เลิกทำ</string>
+    <string name="share_title">แชร์โน้ต</string>
+    <string name="share_photos">%d รูป</string>
+    <string name="share_files">%d ไฟล์</string>
+    <string name="share_not_included">ส่งเฉพาะข้อความ (ไม่รวม %s)</string>
+    <string name="copy_text">คัดลอกข้อความ</string>
+    <string name="copied">คัดลอกแล้ว</string>
+    <string name="search_icon">ค้นหาไอคอน</string>
+    <string name="no_icon">ไม่พบไอคอน</string>
+    <string name="custom_color">เลือกสีเอง</string>
+    <string name="color_code">รหัสสี</string>
+    <string-array name="folder_icon_names">
+        <item>โฟลเดอร์</item>
+        <item>งาน</item>
+        <item>บ้าน</item>
+        <item>หัวใจ</item>
+        <item>ดาว</item>
+        <item>ไอเดีย</item>
+        <item>ช้อปปิ้ง</item>
+        <item>หนังสือ</item>
+        <item>เดินทาง</item>
+        <item>การเงิน</item>
+        <item>เพลง</item>
+        <item>ธง</item>
+        <item>รถ</item>
+        <item>จักรยาน</item>
+        <item>รถโดยสาร</item>
+        <item>สถานที่</item>
+        <item>โลก</item>
+        <item>กระเป๋า</item>
+        <item>ของขวัญ</item>
+        <item>บัตร</item>
+        <item>กราฟ</item>
+        <item>ปฏิทิน</item>
+        <item>เวลา</item>
+        <item>แจ้งเตือน</item>
+        <item>กล้อง</item>
+        <item>รูปภาพ</item>
+        <item>หนัง</item>
+        <item>หูฟัง</item>
+        <item>เกม</item>
+        <item>กีฬา</item>
+        <item>ออกกำลังกาย</item>
+        <item>อาหาร</item>
+        <item>กาแฟ</item>
+        <item>เครื่องดื่ม</item>
+        <item>วันเกิด</item>
+        <item>ผลไม้</item>
+        <item>สุขภาพ</item>
+        <item>ยา</item>
+        <item>การเรียน</item>
+        <item>เขียน</item>
+        <item>เอกสาร</item>
+        <item>รายการ</item>
+        <item>งานเสร็จ</item>
+        <item>ความลับ</item>
+        <item>รหัส</item>
+        <item>ซ่อม</item>
+        <item>ตั้งค่า</item>
+        <item>โค้ด</item>
+        <item>คอมพิวเตอร์</item>
+        <item>โทรศัพท์</item>
+        <item>จดหมาย</item>
+        <item>แชต</item>
+        <item>ผู้คน</item>
+        <item>เด็ก</item>
+        <item>สัตว์เลี้ยง</item>
+        <item>ต้นไม้</item>
+        <item>กลางวัน</item>
+        <item>กลางคืน</item>
+        <item>อากาศ</item>
+        <item>ด่วน</item>
+    </string-array>
+    <string name="toast_saved">บันทึกแล้ว</string>
+    <string name="widget_mock_title">หน้าจอหลัก (จำลอง)</string>
+    <string name="widget_note">แสดงเฉพาะ Quick Note · แตะไมค์ → เปิดหน้า Quick Note และอัดทันที จบเองเมื่อเงียบ</string>
+    <string name="action_close">ปิด</string>
 </resources>

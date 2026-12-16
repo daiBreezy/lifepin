@@ -66,6 +66,10 @@ object LpIcons {
     val Widgets = icon("widgets") {
         line("M5 4h5v5H5zM14 4h5v5h-5zM5 13h5v5H5zM14 13h5v5h-5z")
     }
+    val UpDown = icon("upDown") { line("M8 9.5l4-4 4 4M8 14.5l4 4 4-4") }
+    val Table = icon("table") { line("M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M4 14.5h16M12 5v14") }
+    val Clip = icon("clip") { line("M19 11.5l-7.2 7.2a4.5 4.5 0 0 1-6.4-6.4l7.6-7.6a3 3 0 0 1 4.3 4.3l-7.6 7.6a1.5 1.5 0 0 1-2.2-2.1l7-7") }
+    val Close = icon("close") { line("M6 6l12 12M18 6L6 18") }
     val Plus = icon("plus") { line("M12 5v14M5 12h14") }
     val Share = icon("share") {
         line("M20 5.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM9 12a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM20 18.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM8.7 10.8l6.6-4M8.7 13.2l6.6 4")

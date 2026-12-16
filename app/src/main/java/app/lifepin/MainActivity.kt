@@ -44,6 +44,11 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleRecordIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.runMaintenance()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
