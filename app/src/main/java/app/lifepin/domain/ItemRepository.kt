@@ -42,6 +42,10 @@ class ItemRepository(
     fun observeThumbs(): Flow<Map<Long, String>> =
         dao.observeThumbs().map { list -> list.associate { it.itemId to it.file } }
 
+    /** ชื่อไฟล์รูปทั้งหมดของแต่ละรายการ ใช้แสดงรูปย่อบนการ์ด */
+    fun observePhotos(): Flow<Map<Long, List<String>>> =
+        dao.observeAllAttachments().map { list -> list.groupBy({ it.itemId }, { it.file }) }
+
     /** รายการล่าสุดทุกโฟลเดอร์ สำหรับ Widget */
     suspend fun latest(limit: Int): List<ItemEntity> = dao.latest(limit)
 
@@ -149,6 +153,20 @@ class ItemRepository(
         val clean = name.trim()
         if (clean.isEmpty()) return null
         return dao.insertFolder(FolderEntity(name = clean, createdAt = now()))
+    }
+
+    suspend fun renameFolder(id: Long, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        dao.renameFolder(id, clean)
+        onChanged()
+    }
+
+    /** ลบโฟลเดอร์ โน้ตข้างในย้ายไป Archive ไม่หาย */
+    suspend fun deleteFolder(id: Long) {
+        dao.archiveFolderItems(id, now())
+        dao.deleteFolder(id)
+        onChanged()
     }
 
     suspend fun addAttachment(itemId: Long, file: String) {

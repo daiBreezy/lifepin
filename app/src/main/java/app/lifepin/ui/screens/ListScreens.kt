@@ -47,17 +47,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lifepin.R
+import app.lifepin.data.FolderEntity
+import app.lifepin.data.FolderWithCount
 import app.lifepin.data.ItemEntity
 import app.lifepin.domain.NoteText
 import app.lifepin.settings.ThemeMode
 import app.lifepin.ui.MainViewModel
 import app.lifepin.ui.Route
 import app.lifepin.ui.components.AuroraBackground
-import app.lifepin.ui.components.CardGap
 import app.lifepin.ui.components.CardHeight
-import app.lifepin.ui.components.CardShape
-import app.lifepin.ui.components.DashedCardButton
-import app.lifepin.ui.components.FolderCard
+import app.lifepin.ui.components.FolderRow
+import app.lifepin.ui.components.NoteCardGrid
+import app.lifepin.ui.components.RowDivider
 import app.lifepin.ui.components.IconAction
 import app.lifepin.ui.components.LpIcons
 import app.lifepin.ui.components.SectionLabel
@@ -89,7 +90,6 @@ private fun ItemList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(CardGap),
     ) {
         item { header() }
         items(items, key = { it.id }) { item ->
@@ -113,55 +113,95 @@ fun HomeScreen(vm: MainViewModel) {
     val folders by vm.folders.collectAsStateWithLifecycle()
     val archivedCount by vm.archivedCount.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<FolderEntity?>(null) }
+    var deleting by remember { mutableStateOf<FolderWithCount?>(null) }
+    val c = LifePinTheme.colors
 
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(stringResource(R.string.app_name))
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = ListPadding,
-            verticalArrangement = Arrangement.spacedBy(CardGap),
-        ) {
-            item { SectionLabel(stringResource(R.string.section_folders)) }
-            items(folders, key = { it.folder.id }) { f ->
-                FolderCard(
-                    LpIcons.Folder,
-                    f.folder.name,
-                    pluralStringResource(R.plurals.item_count, f.count, f.count),
-                ) { vm.go(Route.Folder(f.folder.id)) }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            TitleBar(stringResource(R.string.app_name))
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
+                item { SectionLabel(stringResource(R.string.section_folders)) }
+                items(folders, key = { it.folder.id }) { f ->
+                    FolderRow(
+                        icon = LpIcons.Folder,
+                        title = f.folder.name,
+                        subtitle = pluralStringResource(R.plurals.item_count, f.count, f.count),
+                        onOpen = { vm.go(Route.Folder(f.folder.id)) },
+                        onEdit = { renaming = f.folder },
+                        onDelete = { deleting = f },
+                    )
+                }
+                item {
+                    FolderRow(
+                        icon = LpIcons.Archive,
+                        title = stringResource(R.string.archive_title),
+                        subtitle = pluralStringResource(R.plurals.item_count, archivedCount, archivedCount),
+                        onOpen = { vm.go(Route.Archive) },
+                    )
+                }
             }
-            item {
-                FolderCard(
-                    LpIcons.Archive,
-                    stringResource(R.string.archive_title),
-                    pluralStringResource(R.plurals.item_count, archivedCount, archivedCount),
-                ) { vm.go(Route.Archive) }
-            }
-            item { DashedCardButton(stringResource(R.string.new_folder)) { creating = true } }
         }
+        val newFolder = stringResource(R.string.new_folder_title)
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 32.dp, bottom = 32.dp)
+                .size(60.dp)
+                .clip(CircleShape)
+                .background(c.accent)
+                .clickable(role = Role.Button) { creating = true }
+                .semantics { contentDescription = newFolder },
+            contentAlignment = Alignment.Center,
+        ) { Icon(LpIcons.Plus, null, tint = c.onAccent, modifier = Modifier.size(28.dp)) }
     }
 
-    if (creating) NewFolderDialog(onDismiss = { creating = false }, onCreate = { vm.createFolder(it); creating = false })
+    if (creating) {
+        FolderNameDialog(
+            title = stringResource(R.string.new_folder_title),
+            initial = "",
+            confirm = stringResource(R.string.action_create),
+            onDismiss = { creating = false },
+        ) { vm.createFolder(it); creating = false }
+    }
+    renaming?.let { folder ->
+        FolderNameDialog(
+            title = stringResource(R.string.edit_folder_title),
+            initial = folder.name,
+            confirm = stringResource(R.string.action_done),
+            onDismiss = { renaming = null },
+        ) { vm.renameFolder(folder.id, it); renaming = null }
+    }
+    deleting?.let { f ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.delete_folder_title, f.folder.name)) },
+            text = { Text(stringResource(R.string.delete_folder_body)) },
+            confirmButton = {
+                TextButton(onClick = { vm.deleteFolder(f.folder.id); deleting = null }) {
+                    Text(stringResource(R.string.action_delete), color = c.warn)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
 }
 
 @Composable
-private fun NewFolderDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+private fun FolderNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.new_folder_title)) },
+        title = { Text(title) },
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it.take(30) },
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.folder_name_hint)) },
             )
         },
-        confirmButton = {
-            TextButton(onClick = { onCreate(name) }, enabled = name.isNotBlank()) {
-                Text(stringResource(R.string.action_create))
-            }
-        },
+        confirmButton = { TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -170,10 +210,17 @@ private fun NewFolderDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
 fun FolderScreen(vm: MainViewModel, folderId: Long, photos: PhotoActions) {
     val folder by vm.folder(folderId).collectAsStateWithLifecycle(null)
     val items by vm.itemsIn(folderId).collectAsStateWithLifecycle(emptyList())
+    val cardView by vm.cardView.collectAsStateWithLifecycle()
     val c = LifePinTheme.colors
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            TitleBar(folder?.name.orEmpty(), onBack = { vm.back() }, backDescription = stringResource(R.string.action_back))
+            TitleBar(folder?.name.orEmpty(), onBack = { vm.back() }, backDescription = stringResource(R.string.action_back)) {
+                IconAction(
+                    if (cardView) LpIcons.ListView else LpIcons.Widgets,
+                    stringResource(if (cardView) R.string.view_list else R.string.view_card),
+                    { vm.setCardView(!cardView) },
+                )
+            }
             if (items.isEmpty()) {
                 Text(
                     stringResource(R.string.empty_folder),
@@ -182,7 +229,11 @@ fun FolderScreen(vm: MainViewModel, folderId: Long, photos: PhotoActions) {
                     modifier = Modifier.padding(20.dp),
                 )
             }
-            ItemList(vm, items, photos, bottomPadding = 100.dp)
+            if (cardView) {
+                NoteCardGrid(vm, items, bottomPadding = 100.dp)
+            } else {
+                ItemList(vm, items, photos, bottomPadding = 100.dp)
+            }
         }
         Box(
             Modifier
@@ -209,18 +260,14 @@ fun ArchiveScreen(vm: MainViewModel) {
         if (items.isEmpty()) {
             Text(stringResource(R.string.empty_archive), style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(20.dp))
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(CardGap)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = ListPadding) {
             items(items, key = { it.id }) { item ->
                 Row(
                     Modifier
-                        .padding(horizontal = 20.dp)
                         .fillMaxWidth()
                         .height(CardHeight)
-                        .clip(CardShape)
-                        .background(c.card)
-                        .border(BorderStroke(1.dp, c.line), CardShape)
                         .clickable(role = Role.Button) { vm.openNote(item.id) }
-                        .padding(start = 16.dp, end = 4.dp),
+                        .padding(start = 20.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -232,6 +279,7 @@ fun ArchiveScreen(vm: MainViewModel) {
                     )
                     TextButton(onClick = { vm.restore(item.id) }) { Text(stringResource(R.string.action_restore)) }
                 }
+                RowDivider()
             }
         }
     }
@@ -250,6 +298,7 @@ fun QuickScreen(
     onOpenSettings: () -> Unit,
 ) {
     val items by vm.quickNotes.collectAsStateWithLifecycle()
+    val cardView by vm.cardView.collectAsStateWithLifecycle()
     val c = LifePinTheme.colors
     val recording = voiceState is VoiceState.Listening || voiceState is VoiceState.Starting
     val micSize = 76.dp
@@ -257,11 +306,21 @@ fun QuickScreen(
     Box(Modifier.fillMaxSize()) {
         AuroraBackground(recording, micCenterFromBottom = dockBottom + micSize / 2, modifier = Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize()) {
-            TitleBar(stringResource(R.string.quick_title))
+            TitleBar(stringResource(R.string.quick_title)) {
+                IconAction(
+                    if (cardView) LpIcons.ListView else LpIcons.Widgets,
+                    stringResource(if (cardView) R.string.view_list else R.string.view_card),
+                    { vm.setCardView(!cardView) },
+                )
+            }
             if (items.isEmpty()) {
                 Text(stringResource(R.string.quick_empty), style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
             }
-            ItemList(vm, items, photos, bottomPadding = dockBottom + micSize + 40.dp)
+            if (cardView) {
+                NoteCardGrid(vm, items, bottomPadding = dockBottom + micSize + 40.dp)
+            } else {
+                ItemList(vm, items, photos, bottomPadding = dockBottom + micSize + 40.dp)
+            }
         }
         Column(
             Modifier.align(Alignment.BottomCenter).padding(bottom = dockBottom),
@@ -353,6 +412,14 @@ fun SettingsScreen(vm: MainViewModel) {
             Chip(stringResource(R.string.theme_dark), theme == ThemeMode.DARK) { vm.setTheme(ThemeMode.DARK) }
             Chip(stringResource(R.string.theme_light), theme == ThemeMode.LIGHT) { vm.setTheme(ThemeMode.LIGHT) }
         }
+        val context = LocalContext.current
+        val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+        Text(
+            stringResource(R.string.settings_version, version),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LifePinTheme.colors.muted,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+        )
     }
 }
 

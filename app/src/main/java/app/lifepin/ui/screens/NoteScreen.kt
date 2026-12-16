@@ -63,6 +63,7 @@ import app.lifepin.ui.components.CheckSquare
 import app.lifepin.ui.components.IconAction
 import app.lifepin.ui.components.LpIcons
 import app.lifepin.ui.components.PhotoThumb
+import app.lifepin.ui.components.shareNote
 import app.lifepin.ui.components.rememberImage
 import app.lifepin.ui.theme.LifePinTheme
 import kotlinx.coroutines.FlowPreview
@@ -185,6 +186,9 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
                 { vm.togglePin(id) },
                 tint = if (pinned) c.accent else MaterialTheme.colorScheme.onBackground,
             )
+            val context = LocalContext.current
+            val shareLabel = stringResource(R.string.action_share)
+            IconAction(LpIcons.Share, shareLabel, { shareNote(context, NoteText.share(raw()), shareLabel) })
             IconAction(LpIcons.Archive, stringResource(R.string.action_archive), { vm.archiveAndClose(id) })
         }
 
@@ -194,7 +198,7 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
             lines.forEachIndexed { index, line ->
                 androidx.compose.runtime.key(line.id) {
                     val requester = requesters.getOrPut(line.id) { FocusRequester() }
-                    val isTitle = index == 0
+                    val isTitle = index == 0 && line.checked == null
                     val done = line.checked == true
                     val base = if (isTitle) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge
                     Row(Modifier.fillMaxWidth().padding(vertical = if (isTitle) 6.dp else 2.dp), verticalAlignment = Alignment.Top) {
@@ -254,7 +258,7 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp)
                 .clip(RoundedCornerShape(22.dp))
                 .background(c.card)
                 .border(androidx.compose.foundation.BorderStroke(1.dp, c.line), RoundedCornerShape(22.dp)),

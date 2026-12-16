@@ -42,7 +42,6 @@
     <string name="action_toggle_checkbox">สลับช่องติ๊ก</string>
     <string name="action_delete_photo">ลบรูป</string>
     <string name="due_pinned">ถาวร (Pin)</string>
-    <string name="due_todo_open">to-do ที่ยังไม่เสร็จจะไม่ถูกเก็บ</string>
     <plurals name="due_days_left">
         <item quantity="other">เหลือ %d วัน</item>
     </plurals>
@@ -71,4 +70,15 @@
     <string name="widget_empty">ยังไม่มีรายการ แตะไมค์เพื่อบันทึก</string>
     <string name="widget_mic_description">บันทึกเสียง</string>
     <string name="tile_label">บันทึกเสียง</string>
+    <string name="action_edit">แก้ไข</string>
+    <string name="action_delete">ลบ</string>
+    <string name="action_done">เสร็จ</string>
+    <string name="action_share">แชร์</string>
+    <string name="action_more">ตัวเลือก</string>
+    <string name="edit_folder_title">แก้ไขโฟลเดอร์</string>
+    <string name="delete_folder_title">ลบโฟลเดอร์ “%s” จริงไหม?</string>
+    <string name="delete_folder_body">โน้ตข้างในจะย้ายไป Archive และกู้คืนได้</string>
+    <string name="view_card">มุมมองการ์ด</string>
+    <string name="view_list">มุมมองรายการ</string>
+    <string name="settings_version">เวอร์ชัน %s</string>
 </resources>

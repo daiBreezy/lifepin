@@ -15,6 +15,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -210,10 +212,10 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
 @Composable
 private fun BottomNav(selected: Tab, onSelect: (Tab) -> Unit) {
     val c = LifePinTheme.colors
+    val text = MaterialTheme.colorScheme.onBackground
     Row(
         Modifier
             .fillMaxWidth()
-            .background(c.card)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .height(64.dp),
     ) {
@@ -227,12 +229,19 @@ private fun BottomNav(selected: Tab, onSelect: (Tab) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
             ) {
-                Icon(tab.icon, null, tint = if (on) c.accent else c.muted, modifier = Modifier.size(24.dp))
+                val tint = if (on) text else c.muted.copy(alpha = 0.55f)
+                Icon(tab.icon, null, tint = tint, modifier = Modifier.size(24.dp))
                 Text(
                     stringResource(tab.label),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (on) c.accent else c.muted,
+                    color = tint,
                     modifier = Modifier.padding(top = 2.dp),
+                )
+                Box(
+                    Modifier
+                        .padding(top = 3.dp)
+                        .size(4.dp)
+                        .background(if (on) text else Color.Transparent, CircleShape),
                 )
             }
         }

@@ -95,6 +95,22 @@ class FakeItemDao : ItemDao {
         attachments.value = attachments.value.filter { it.itemId != itemId }
     }
 
+    override suspend fun renameFolder(id: Long, name: String) {
+        folders.value = folders.value.map { if (it.id == id) it.copy(name = name) else it }
+    }
+
+    override suspend fun deleteFolder(id: Long) {
+        folders.value = folders.value.filter { it.id != id }
+    }
+
+    override suspend fun archiveFolderItems(folderId: Long, now: Long) {
+        items.value = items.value.map {
+            if (it.folderId == folderId) it.copy(archivedAt = it.archivedAt ?: now, folderId = null, updatedAt = now) else it
+        }
+    }
+
+    override fun observeAllAttachments(): Flow<List<AttachmentEntity>> = attachments
+
     override fun observeThumbs(): Flow<List<Thumb>> =
         attachments.map { l -> l.groupBy { it.itemId }.map { (id, a) -> Thumb(id, a.minBy { it.id }.file) } }
 }

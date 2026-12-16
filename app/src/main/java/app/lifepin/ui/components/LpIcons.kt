@@ -65,4 +65,11 @@ object LpIcons {
         line("M5 4h5v5H5zM14 4h5v5h-5zM5 13h5v5H5zM14 13h5v5h-5z")
     }
     val Plus = icon("plus") { line("M12 5v14M5 12h14") }
+    val Share = icon("share") {
+        line("M20 5.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM9 12a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM20 18.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM8.7 10.8l6.6-4M8.7 13.2l6.6 4")
+    }
+    val ListView = icon("listView") { line("M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01") }
+    val More = icon("more") { line("M12 5.5h.01M12 12h.01M12 18.5h.01", width = 3.2f) }
+    val Pencil = icon("pencil") { line("M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8 18.5 4 20zM14 6.5l3 3") }
+    val Trash = icon("trash") { line("M4.5 6h15M9.5 6V3.5h5V6M6.3 6l1 14.5h9.4l1-14.5M10 10v7M14 10v7") }
 }

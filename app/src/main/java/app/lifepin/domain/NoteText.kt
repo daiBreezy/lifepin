@@ -58,6 +58,16 @@ object NoteText {
         return if (checks.size >= 2) checks.count { it.checked == true } to checks.size else null
     }
 
+    /** ข้อความสำหรับแชร์ออกนอกแอป ช่องติ๊กเป็น ☐ / ☑ */
+    fun share(raw: String): String =
+        parse(raw).joinToString("\n") { l ->
+            when (l.checked) {
+                null -> l.text
+                false -> "☐ " + l.text
+                true -> "☑ " + l.text
+            }
+        }.trim()
+
     /** สลับการติ๊กของบรรทัดแรก (ถ้าบรรทัดแรกเป็นช่องติ๊ก) */
     fun toggleFirst(raw: String): String {
         val lines = parse(raw).toMutableList()

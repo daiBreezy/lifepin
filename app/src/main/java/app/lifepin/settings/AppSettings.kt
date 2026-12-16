@@ -25,6 +25,12 @@ class AppSettings(context: Context) {
 
     val onboardingDone: Flow<Boolean> = store.data.map { it[KEY_ONBOARDING_DONE] ?: false }
 
+    val cardView: Flow<Boolean> = store.data.map { it[KEY_CARD_VIEW] ?: false }
+
+    suspend fun setCardView(on: Boolean) {
+        store.edit { it[KEY_CARD_VIEW] = on }
+    }
+
     suspend fun setVoiceLanguage(language: VoiceLanguage) {
         store.edit { it[KEY_VOICE_LANG] = language.code }
     }
@@ -41,5 +47,6 @@ class AppSettings(context: Context) {
         val KEY_VOICE_LANG = stringPreferencesKey("voice_language")
         val KEY_THEME = stringPreferencesKey("theme")
         val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val KEY_CARD_VIEW = booleanPreferencesKey("card_view")
     }
 }

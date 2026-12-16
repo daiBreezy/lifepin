@@ -57,6 +57,16 @@ interface ItemDao {
     )
     fun observeFolders(): Flow<List<FolderWithCount>>
 
+    @Query("UPDATE folder SET name = :name WHERE id = :id")
+    suspend fun renameFolder(id: Long, name: String)
+
+    @Query("DELETE FROM folder WHERE id = :id")
+    suspend fun deleteFolder(id: Long)
+
+    /** ลบโฟลเดอร์: โน้ตย้ายไป Archive และไม่ผูกกับโฟลเดอร์ (กู้คืนแล้วไปอยู่ Quick Note) */
+    @Query("UPDATE item SET archived_at = COALESCE(archived_at, :now), folder_id = NULL, updated_at = :now WHERE folder_id = :folderId")
+    suspend fun archiveFolderItems(folderId: Long, now: Long)
+
     // ---- รูปแนบ ----
     @Insert
     suspend fun insertAttachment(attachment: AttachmentEntity): Long
@@ -78,4 +88,7 @@ interface ItemDao {
             "WHERE a.id IN (SELECT MIN(id) FROM attachment GROUP BY item_id)",
     )
     fun observeThumbs(): Flow<List<Thumb>>
+
+    @Query("SELECT * FROM attachment ORDER BY id")
+    fun observeAllAttachments(): Flow<List<AttachmentEntity>>
 }

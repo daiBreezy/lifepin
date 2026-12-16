@@ -101,6 +101,24 @@ class MainViewModel(
     val thumbs: StateFlow<Map<Long, String>> =
         repo.observeThumbs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    val photos: StateFlow<Map<Long, List<String>>> =
+        repo.observePhotos().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val cardView: StateFlow<Boolean> =
+        settings.cardView.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setCardView(on: Boolean) {
+        viewModelScope.launch { settings.setCardView(on) }
+    }
+
+    fun renameFolder(id: Long, name: String) {
+        viewModelScope.launch { repo.renameFolder(id, name) }
+    }
+
+    fun deleteFolder(id: Long) {
+        viewModelScope.launch { repo.deleteFolder(id) }
+    }
+
     fun itemsIn(folderId: Long): Flow<List<ItemEntity>> = repo.observeInFolder(folderId)
 
     fun folder(id: Long): Flow<FolderEntity?> = repo.observeFolder(id)

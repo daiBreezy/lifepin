@@ -95,56 +95,17 @@ fun IconAction(
 @Composable
 fun SectionLabel(text: String) {
     Text(
-        text.uppercase(),
+        text,
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
+        color = LifePinTheme.colors.muted,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
     )
 }
 
-/** การ์ดโฟลเดอร์ (และ Archive) */
+/** เส้นคั่นบางระหว่างแถว เว้นขอบ 20dp */
 @Composable
-fun FolderCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    val c = LifePinTheme.colors
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth()
-            .height(CardHeight)
-            .clip(CardShape)
-            .background(c.card)
-            .border(BorderStroke(1.dp, c.line), CardShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(c.cardAlt),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = c.accent, modifier = Modifier.size(26.dp)) }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.muted)
-        }
-        Icon(LpIcons.Chevron, null, tint = c.muted, modifier = Modifier.size(20.dp))
-    }
-}
-
-/** การ์ดเส้นประสำหรับปุ่มสร้างโฟลเดอร์ ขนาดเท่าการ์ดอื่น */
-@Composable
-fun DashedCardButton(text: String, onClick: () -> Unit) {
-    val c = LifePinTheme.colors
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth()
-            .height(CardHeight)
-            .clip(CardShape)
-            .border(BorderStroke(1.dp, c.line), CardShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.bodyMedium, color = c.muted) }
+fun RowDivider(modifier: Modifier = Modifier) {
+    Box(modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(LifePinTheme.colors.line))
 }
 
 /** อ่านรูปจากไฟล์เป็น bitmap (ไฟล์ถูกย่อไว้แล้วตอนแนบ) */

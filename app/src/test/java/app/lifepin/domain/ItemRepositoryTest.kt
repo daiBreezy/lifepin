@@ -144,4 +144,15 @@ class ItemRepositoryTest {
         assertEquals("title", NoteText.title(raw))
         assertFalse(NoteText.isTodo(raw))
     }
+
+    @Test
+    fun deleteFolder_movesNotesToArchive() = runTest {
+        val folder = repo.createFolder("work")!!
+        val id = repo.add("hello", folderId = folder)!!
+        repo.deleteFolder(folder)
+        val item = dao.getById(id)!!
+        assertEquals(clock, item.archivedAt)
+        assertEquals(null, item.folderId)
+        assertTrue(repo.observeFolders().first().isEmpty())
+    }
 }

@@ -59,7 +59,7 @@ fun dueLabel(item: ItemEntity, nowMs: Long): Pair<String, Boolean> {
     val todoOpen = NoteText.isTodo(item.text) && !NoteText.isDone(item.text)
     val base = when {
         item.pinned -> stringResource(R.string.due_pinned) to false
-        todoOpen -> stringResource(R.string.due_todo_open) to false
+        todoOpen -> "" to false
         else -> {
             val left = (((item.expiresAt ?: nowMs) - nowMs + DAY_MS - 1) / DAY_MS).toInt().coerceAtLeast(0)
             if (left <= 3) {
@@ -69,8 +69,8 @@ fun dueLabel(item: ItemEntity, nowMs: Long): Pair<String, Boolean> {
             }
         }
     }
-    val progress = NoteText.progress(item.text)?.let { " · ☑ ${it.first}/${it.second}" }.orEmpty()
-    return (base.first + progress) to base.second
+    val progress = NoteText.progress(item.text)?.let { "☑ ${it.first}/${it.second}" }.orEmpty()
+    return listOf(base.first, progress).filter { it.isNotEmpty() }.joinToString(" · ") to base.second
 }
 
 private const val DAY_MS = 24L * 60 * 60 * 1000
@@ -114,11 +114,8 @@ fun SwipeItemRow(
 
     Box(
         modifier = Modifier
-            .padding(horizontal = 20.dp)
             .fillMaxWidth()
-            .height(CardHeight)
-            .clip(CardShape)
-            .background(c.cardAlt),
+            .height(CardHeight),
     ) {
         Row(Modifier.fillMaxSize()) {
             val leftW = with(density) { offset.value.coerceAtLeast(0f).toDp() }
@@ -137,9 +134,8 @@ fun SwipeItemRow(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(CardShape)
-                    .background(c.card)
-                    .border(BorderStroke(1.dp, c.line), CardShape)
+                    // แถวโปร่งใส ยกเว้นตอนกำลังปัด
+                    .background(if (offset.value != 0f) MaterialTheme.colorScheme.background else Color.Transparent)
                     .pointerInput(revealPx) {
                         detectHorizontalDragGestures(
                             onDragEnd = { settle() },
@@ -150,7 +146,7 @@ fun SwipeItemRow(
                         }
                     }
                     .clickable(role = Role.Button) { if (offset.value != 0f) close() else onOpen() }
-                    .padding(start = if (todo) 4.dp else 16.dp, end = 12.dp),
+                    .padding(start = if (todo) 10.dp else 20.dp, end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (todo) {
@@ -173,7 +169,7 @@ fun SwipeItemRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (due.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                         if (item.pinned) {
                             Icon(LpIcons.Pin, null, tint = c.accent, modifier = Modifier.size(12.dp))
                             Spacer(Modifier.width(4.dp))
@@ -210,11 +206,12 @@ fun SwipeItemRow(
                 ) { close(); onArchive() }
             }
         }
+        RowDivider(Modifier.align(Alignment.BottomCenter))
     }
 }
 
 @Composable
-private fun RevealButton(
+internal fun RevealButton(
     icon: ImageVector,
     label: String,
     background: Color,

@@ -42,7 +42,6 @@
     <string name="action_toggle_checkbox">Toggle checkbox</string>
     <string name="action_delete_photo">Delete photo</string>
     <string name="due_pinned">Permanent (Pinned)</string>
-    <string name="due_todo_open">Unfinished to-dos are not archived</string>
     <plurals name="due_days_left">
         <item quantity="one">%d day left</item>
         <item quantity="other">%d days left</item>
@@ -74,4 +73,15 @@
     <string name="widget_empty">Nothing yet. Tap the mic</string>
     <string name="widget_mic_description">Record a voice note</string>
     <string name="tile_label">Voice note</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_done">Done</string>
+    <string name="action_share">Share</string>
+    <string name="action_more">Options</string>
+    <string name="edit_folder_title">Edit folder</string>
+    <string name="delete_folder_title">Delete “%s”?</string>
+    <string name="delete_folder_body">Its notes move to Archive and can be restored.</string>
+    <string name="view_card">Card view</string>
+    <string name="view_list">List view</string>
+    <string name="settings_version">Version %s</string>
 </resources>
