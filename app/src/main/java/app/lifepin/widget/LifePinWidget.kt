@@ -64,6 +64,9 @@ const val WIDGET_MAX_ITEMS = 3
 fun isFlatWidget(widthDp: Float, heightDp: Float): Boolean =
     heightDp < 100f || (heightDp > 0f && widthDp / heightDp >= 2.2f && heightDp <= 130f)
 
+/** ความสูง Pill: สัดส่วนกว้าง:สูง ≈ 2.6 (วัดจาก Clock ของ Xiaomi) แต่ไม่เกินความสูงช่อง */
+fun flatPillHeight(widthDp: Float, heightDp: Float): Float = minOf(heightDp, widthDp / 2.6f)
+
 fun widgetItemCount(widthDp: Float, heightDp: Float): Int = when {
     heightDp >= 200f -> 3
     widthDp >= 200f -> 2
@@ -111,11 +114,12 @@ private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: 
     val mini = isFlatWidget(realW, realH)
     val count = if (mini) 1 else widgetItemCount(size.width.value, size.height.value)
 
+    // แบน: Pill สูงตามสัดส่วนมาตรฐาน (กว้าง ÷ 2.6 เท่า Widget นาฬิกาของ Xiaomi) จัดกึ่งกลางในช่อง ไม่เต็มความสูงช่อง
+    val pillH = flatPillHeight(realW, realH)
     var rootModifier = GlanceModifier
-        .fillMaxSize()
-        .appWidgetBackground()
+        .let { if (mini) it.fillMaxWidth().height(pillH.dp) else it.fillMaxSize().appWidgetBackground() }
         // แบนเป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
-        .cornerRadius(if (mini) (realH / 2f).dp else 24.dp)
+        .cornerRadius(if (mini) (pillH / 2f).dp else 24.dp)
     rootModifier = if (background != null) {
         rootModifier.background(ImageProvider(background), ContentScale.Crop)
     } else {
@@ -123,11 +127,13 @@ private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: 
     }
     if (mini) {
         // 2×1: รายการ | เส้นตรงคั่น | ไมค์กึ่งกลาง (ตรงกับ Prototype)
-        Row(modifier = rootModifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            ItemsList(context, items, count, colors, true, GlanceModifier.defaultWeight().fillMaxHeight())
-            Spacer(GlanceModifier.width(8.dp))
-            Box(GlanceModifier.width(1.dp).fillMaxHeight().background(ColorProvider(colors.line))) {}
-            MicButton(context, colors, GlanceModifier.width(44.dp).fillMaxHeight())
+        Box(GlanceModifier.fillMaxSize().appWidgetBackground(), contentAlignment = Alignment.Center) {
+            Row(modifier = rootModifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ItemsList(context, items, count, colors, true, GlanceModifier.defaultWeight().fillMaxHeight())
+                Spacer(GlanceModifier.width(8.dp))
+                Box(GlanceModifier.width(1.dp).fillMaxHeight().background(ColorProvider(colors.line))) {}
+                MicButton(context, colors, GlanceModifier.width(44.dp).fillMaxHeight())
+            }
         }
     } else {
         // ขนาดอื่น: ข้อความเต็มกว้าง ไมค์ลอยมุมขวาล่างพร้อมเส้นโค้งรับมุม

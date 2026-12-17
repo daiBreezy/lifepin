@@ -1,5 +1,6 @@
 package app.lifepin.widget
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,5 +17,10 @@ class FlatWidgetTest {
         assertFalse(isFlatWidget(110f, 250f)) // 2×4
         assertFalse(isFlatWidget(320f, 320f)) // 4×4
         assertFalse(isFlatWidget(320f, 200f)) // 4×2 สูง
+    }
+
+    @Test fun pillHeightFollowsRatioButNeverExceedsCell() {
+        assertEquals(148f, flatPillHeight(385f, 200f), 1f)  // ช่องสูง → ลดลงเป็น ~2.6:1
+        assertEquals(40f, flatPillHeight(300f, 40f), 0.01f) // ช่องเตี้ยอยู่แล้ว → ใช้ความสูงช่อง
     }
 }
