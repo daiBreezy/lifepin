@@ -1,5 +1,6 @@
 package app.lifepin.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CheckBox
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
@@ -58,6 +60,10 @@ import app.lifepin.domain.NoteText
 const val WIDGET_MAX_ITEMS = 3
 
 /** 2×2 แสดง 1 รายการ, 4×2 แสดง 2, 2×4 และ 4×4 แสดง 3 */
+/** แถบแบน: เตี้ยมาก หรือกว้างกว่าสูง ≥2.2 เท่าโดยสูงไม่เกิน 130dp */
+fun isFlatWidget(widthDp: Float, heightDp: Float): Boolean =
+    heightDp < 100f || (heightDp > 0f && widthDp / heightDp >= 2.2f && heightDp <= 130f)
+
 fun widgetItemCount(widthDp: Float, heightDp: Float): Int = when {
     heightDp >= 200f -> 3
     widthDp >= 200f -> 2
@@ -96,16 +102,20 @@ class LifePinWidget : GlanceAppWidget() {
 private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: WidgetColors) {
     val context = LocalContext.current
     val size = LocalSize.current
-    // เตี้ยมาก (2×1) เหลือแถวเดียว ไมค์อยู่ข้างๆ
-    // แบน = เตี้ยมาก หรือ กว้างกว่าสูงตั้งแต่ ~2.2 เท่าและสูงไม่เกิน 130dp (แถวเดียวบน Launcher ที่ช่องสูงอย่าง HyperOS) → ทรง Pill
-    val mini = size.height.value < 100f || (size.width.value / size.height.value >= 2.2f && size.height.value <= 130f)
+    // โหมด Responsive ให้แค่ "ขนาดที่ประกาศไว้ใกล้สุด" ไม่ใช่ขนาดจริง ซึ่ง Launcher ที่ช่องสูงอย่าง HyperOS
+    // จะได้ 110×110 ทั้งที่จริงเป็นแถบแบน จึงอ่านขนาดจริงจาก options (แนวตั้ง: กว้างต่ำสุด × สูงสูงสุด)
+    val options = LocalAppWidgetOptions.current
+    val realW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 }?.toFloat() ?: size.width.value
+    val realH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 }?.toFloat() ?: size.height.value
+    // แบน = เตี้ยมาก หรือ กว้างกว่าสูงตั้งแต่ ~2.2 เท่าและสูงไม่เกิน 130dp → ทรง Pill แถวเดียว ไมค์อยู่ข้างๆ
+    val mini = isFlatWidget(realW, realH)
     val count = if (mini) 1 else widgetItemCount(size.width.value, size.height.value)
 
     var rootModifier = GlanceModifier
         .fillMaxSize()
         .appWidgetBackground()
-        // 2×1 เป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
-        .cornerRadius(if (mini) (size.height.value / 2f).dp else 24.dp)
+        // แบนเป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
+        .cornerRadius(if (mini) (realH / 2f).dp else 24.dp)
     rootModifier = if (background != null) {
         rootModifier.background(ImageProvider(background), ContentScale.Crop)
     } else {
