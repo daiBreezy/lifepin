@@ -97,7 +97,8 @@ private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: 
     val context = LocalContext.current
     val size = LocalSize.current
     // เตี้ยมาก (2×1) เหลือแถวเดียว ไมค์อยู่ข้างๆ
-    val mini = size.height.value < 100f
+    // แบน = เตี้ยมาก หรือ กว้างกว่าสูงตั้งแต่ ~2.2 เท่าและสูงไม่เกิน 130dp (แถวเดียวบน Launcher ที่ช่องสูงอย่าง HyperOS) → ทรง Pill
+    val mini = size.height.value < 100f || (size.width.value / size.height.value >= 2.2f && size.height.value <= 130f)
     val count = if (mini) 1 else widgetItemCount(size.width.value, size.height.value)
 
     var rootModifier = GlanceModifier
