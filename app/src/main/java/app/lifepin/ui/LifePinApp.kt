@@ -54,6 +54,7 @@ import app.lifepin.ui.components.NoticeBar
 import app.lifepin.ui.components.RecordingBackground
 import app.lifepin.voice.VoiceState
 import app.lifepin.R
+import androidx.compose.foundation.isSystemInDarkTheme
 import app.lifepin.settings.ThemeMode
 import app.lifepin.ui.components.LpIcons
 import app.lifepin.ui.onboarding.OnboardingScreen
@@ -64,7 +65,6 @@ import app.lifepin.ui.screens.NoteScreen
 import app.lifepin.ui.screens.PhotoActions
 import app.lifepin.ui.screens.QuickScreen
 import app.lifepin.ui.screens.SettingsScreen
-import app.lifepin.ui.screens.WidgetScreen
 import app.lifepin.ui.theme.LifePinTheme
 import app.lifepin.voice.SpeechController
 import app.lifepin.voice.VoiceRequest
@@ -76,14 +76,12 @@ fun hasMicPermission(context: Context): Boolean =
 private enum class Tab(val label: Int, val icon: ImageVector) {
     HOME(R.string.nav_home, LpIcons.Home),
     QUICK(R.string.nav_quick, LpIcons.Mic),
-    WIDGET(R.string.nav_widget, LpIcons.Widgets),
     SETTINGS(R.string.nav_settings, LpIcons.Gear),
 }
 
 private fun tabOf(route: Route): Tab = when (route) {
     Route.Home, is Route.Folder, Route.Archive -> Tab.HOME
     Route.Quick -> Tab.QUICK
-    Route.Widget -> Tab.WIDGET
     Route.Settings -> Tab.SETTINGS
     is Route.Note -> if (route.from == Route.Quick) Tab.QUICK else Tab.HOME
 }
@@ -98,7 +96,7 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
     val route by viewModel.route.collectAsStateWithLifecycle()
     val voiceState by speech.state.collectAsStateWithLifecycle()
     val voiceMessage by speech.message.collectAsStateWithLifecycle()
-    val dark = theme == ThemeMode.DARK
+    val dark = theme == ThemeMode.DARK || (theme == ThemeMode.SYSTEM && isSystemInDarkTheme())
 
     LaunchedEffect(dark) {
         val bars = if (dark) {
@@ -208,7 +206,6 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                                 )
                             },
                         )
-                        Route.Widget -> WidgetScreen(viewModel, dark)
                         Route.Settings -> SettingsScreen(viewModel)
                         is Route.Note -> NoteScreen(viewModel, r.id, photos.camera, photos.gallery) { id ->
                             photoTarget = id
@@ -222,7 +219,6 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                             when (tab) {
                                 Tab.HOME -> Route.Home
                                 Tab.QUICK -> Route.Quick
-                                Tab.WIDGET -> Route.Widget
                                 Tab.SETTINGS -> Route.Settings
                             },
                         )

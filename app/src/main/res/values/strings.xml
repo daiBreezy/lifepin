@@ -3,7 +3,6 @@
     <string name="app_name">LifePin</string>
     <string name="nav_home">Home</string>
     <string name="nav_quick">Quick Note</string>
-    <string name="nav_widget">Widget</string>
     <string name="nav_settings">Settings</string>
     <string name="section_folders">Folders</string>
     <string name="archive_title">Archive</string>
@@ -24,6 +23,7 @@
     <string name="settings_theme">Theme</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
     <string name="untitled">Untitled</string>
     <string name="note_title_hint">Title</string>
     <string name="photo_description">Attached photo</string>
@@ -68,7 +68,12 @@
     <string name="onboarding_body">LifePin turns your voice into notes. Audio is never saved, only the text. Allow the microphone now so recording from the widget works instantly</string>
     <string name="onboarding_allow">Allow microphone</string>
     <string name="onboarding_skip">Not now</string>
-    <string name="widget_description">Latest notes, with a mic button</string>
+    <string name="widget_description">Your latest Quick Note, with a mic button</string>
+    <string name="widget_label_quick">Quick Note</string>
+    <string name="widget_preview_sample">Call mom on Sunday</string>
+    <string name="settings_widget">Widget</string>
+    <string name="widget_state_on">In use</string>
+    <string name="widget_state_off">Not in use</string>
     <string name="widget_empty">Nothing yet. Tap the mic</string>
     <string name="widget_mic_description">Record a voice note</string>
     <string name="tile_label">Voice note</string>
@@ -219,7 +224,5 @@
         <item>fire</item>
     </string-array>
     <string name="toast_saved">Saved</string>
-    <string name="widget_mock_title">Home screen (preview)</string>
-    <string name="widget_note">Shows Quick Notes only · Tap the mic to open Quick Note and record; it stops when you go quiet</string>
     <string name="action_close">Close</string>
 </resources>

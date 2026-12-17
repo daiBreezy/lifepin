@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.lifepin.settings.AppSettings
+import androidx.compose.foundation.isSystemInDarkTheme
 import app.lifepin.settings.ThemeMode
 import app.lifepin.ui.LifePinApp
 import app.lifepin.ui.MainViewModel
@@ -37,7 +38,8 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val theme by viewModel.theme.collectAsStateWithLifecycle()
-            LifePinTheme(dark = theme == ThemeMode.DARK) {
+            val dark = theme == ThemeMode.DARK || (theme == ThemeMode.SYSTEM && isSystemInDarkTheme())
+            LifePinTheme(dark = dark) {
                 LifePinApp(viewModel, speech)
             }
         }

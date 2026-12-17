@@ -83,6 +83,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -111,10 +112,10 @@ import app.lifepin.ui.components.SwipeItemRow
 import app.lifepin.ui.components.TitleBar
 import app.lifepin.ui.components.dueLabel
 import app.lifepin.ui.theme.LifePinTheme
+import app.lifepin.widget.LifePinWidgetReceiver
 import app.lifepin.voice.VoiceLanguage
 import app.lifepin.voice.VoiceMessage
 import app.lifepin.voice.VoiceState
-import app.lifepin.widget.LifePinWidgetReceiver
 
 private val ListPadding = PaddingValues(bottom = 24.dp)
 
@@ -616,125 +617,6 @@ fun QuickScreen(
 }
 
 @Composable
-fun WidgetScreen(vm: MainViewModel, dark: Boolean) {
-    val context = LocalContext.current
-    val c = LifePinTheme.colors
-    val items by vm.quickNotes.collectAsStateWithLifecycle()
-    val photos by vm.photos.collectAsStateWithLifecycle()
-    val latest = items.sortedByDescending { it.createdAt }
-    val wall = if (dark) {
-        listOf(Color(0xFF16382E), Color(0xFF0E1F1B), Color(0xFF12302C))
-    } else {
-        listOf(Color(0xFFB5E3D2), Color(0xFFD3ECE4), Color(0xFFEEF2E6))
-    }
-    val heading = if (dark) Color(0xFFDDE0E3) else Color(0xFF16201C)
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.linearGradient(wall))
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp)) {
-            Text(stringResource(R.string.widget_mock_title), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = heading)
-            Text("2×1 · 2×2 · 4×2 · 4×4", style = MaterialTheme.typography.bodySmall, color = heading.copy(alpha = 0.66f))
-        }
-        Column(Modifier.width(328.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                WidgetPreview(vm, latest, photos, dark, 156, 150)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WidgetPreview(vm, latest, photos, dark, 156, 72)
-                    WidgetPreview(vm, latest.drop(1), photos, dark, 156, 72)
-                }
-            }
-            WidgetPreview(vm, latest, photos, dark, 328, 150)
-            WidgetPreview(vm, latest, photos, dark, 328, 310)
-        }
-        val manager = AppWidgetManager.getInstance(context)
-        if (manager.isRequestPinAppWidgetSupported) {
-            Box(Modifier.padding(top = 20.dp)) {
-                PillButton(stringResource(R.string.widget_add), filled = c.accent, textColor = c.onAccent) {
-                    manager.requestPinAppWidget(ComponentName(context, LifePinWidgetReceiver::class.java), null, null)
-                }
-            }
-        } else {
-            Text(stringResource(R.string.widget_add_manual), style = MaterialTheme.typography.bodyMedium, color = heading, modifier = Modifier.padding(20.dp))
-        }
-        Text(
-            stringResource(R.string.widget_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = heading.copy(alpha = 0.62f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-        )
-    }
-}
-
-/** ตัวอย่าง Widget ขนาด [w]×[h] จากรายการจริง */
-@Composable
-private fun WidgetPreview(vm: MainViewModel, items: List<ItemEntity>, photos: Map<Long, List<String>>, dark: Boolean, w: Int, h: Int) {
-    val mini = h < 100
-    val side = mini || w >= 200
-    val count = if (mini) 1 else widgetItemCount(w.toFloat(), h.toFloat())
-    val shown = items.take(count)
-    val file = shown.firstNotNullOfOrNull { photos[it.id]?.firstOrNull() }
-    val background = remember(file) { file?.let { widgetBackground(vm.photoFile(it))?.asImageBitmap() } }
-    val colors = WidgetColors.of(dark, onPhoto = background != null)
-    val mic: @Composable () -> Unit = {
-        Box(Modifier.size(48.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(LpIcons.Mic, null, tint = colors.onPrimary, modifier = Modifier.size(24.dp))
-        }
-    }
-    val list: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier, verticalArrangement = if (mini) Arrangement.Center else Arrangement.spacedBy(2.dp)) {
-            if (shown.isEmpty()) {
-                Text(stringResource(R.string.widget_empty), style = MaterialTheme.typography.bodySmall, color = colors.muted, maxLines = if (mini) 2 else 4)
-            }
-            shown.forEach { item ->
-                val done = NoteText.isDone(item.text)
-                Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = if (mini) Alignment.CenterVertically else Alignment.Top) {
-                    if (NoteText.isTodo(item.text)) {
-                        Box(
-                            Modifier
-                                .padding(top = if (mini) 0.dp else 6.dp, end = 6.dp)
-                                .size(20.dp)
-                                .background(if (done) colors.primary else Color.Transparent, RoundedCornerShape(6.dp))
-                                .border(2.dp, colors.primary, RoundedCornerShape(6.dp)),
-                        )
-                    }
-                    Text(
-                        NoteText.title(item.text).ifEmpty { stringResource(R.string.untitled) },
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = if (mini) 13.sp else 14.sp),
-                        color = if (done) colors.muted else colors.text,
-                        textDecoration = if (done) TextDecoration.LineThrough else null,
-                        maxLines = if (mini) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp, vertical = if (mini) 0.dp else 6.dp),
-                    )
-                    if (item.pinned && !mini) Icon(LpIcons.Pin, null, tint = colors.primary, modifier = Modifier.padding(top = 9.dp).size(14.dp))
-                }
-            }
-        }
-    }
-    Box(Modifier.size(w.dp, h.dp).shadow(10.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(colors.bg)) {
-        if (background != null) {
-            androidx.compose.foundation.Image(background, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
-        if (side) {
-            Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                list(Modifier.weight(1f).fillMaxHeight())
-                Box(Modifier.fillMaxHeight(), contentAlignment = if (mini) Alignment.Center else Alignment.BottomCenter) { mic() }
-            }
-        } else {
-            Column(Modifier.fillMaxSize().padding(12.dp)) {
-                list(Modifier.weight(1f).fillMaxWidth())
-                Box(Modifier.align(Alignment.End)) { mic() }
-            }
-        }
-    }
-}
-
-@Composable
 fun SettingsScreen(vm: MainViewModel) {
     val language by vm.voiceLanguage.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
@@ -744,6 +626,7 @@ fun SettingsScreen(vm: MainViewModel) {
     val themes = mapOf(
         ThemeMode.DARK to stringResource(R.string.theme_dark),
         ThemeMode.LIGHT to stringResource(R.string.theme_light),
+        ThemeMode.SYSTEM to stringResource(R.string.theme_system),
     )
     val languages = mapOf(
         VoiceLanguage.TH to stringResource(R.string.voice_lang_th),
@@ -756,13 +639,35 @@ fun SettingsScreen(vm: MainViewModel) {
         ChoiceRow(stringResource(R.string.settings_voice_language), languages, language) { vm.setVoiceLanguage(it) }
         val dayOptions = listOf(7, 14, 30).associateWith { pluralStringResource(R.plurals.day_count, it, it) }
         ChoiceRow(stringResource(R.string.settings_quick_days), dayOptions, quickDays) { vm.setQuickDays(it) }
+        WidgetRows()
         SettingRow(stringResource(R.string.settings_version_label), version)
+    }
+}
+
+/** แถว Widget ในหน้าตั้งค่า: ค่า "ใช้/ไม่ใช้" แตะแล้วขอวาง Widget (ระบบถามยืนยัน) */
+@Composable
+private fun WidgetRows() {
+    val context = LocalContext.current
+    val manager = remember { AppWidgetManager.getInstance(context) }
+    val component = remember { ComponentName(context, LifePinWidgetReceiver::class.java) }
+    fun inUse() = manager.getAppWidgetIds(component).isNotEmpty()
+    var used by remember { mutableStateOf(inUse()) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { used = inUse() }
+    var hint by remember { mutableStateOf(false) }
+    SettingRow(
+        label = stringResource(R.string.settings_widget),
+        value = stringResource(if (used) R.string.widget_state_on else R.string.widget_state_off),
+    ) {
+        if (manager.isRequestPinAppWidgetSupported) manager.requestPinAppWidget(component, null, null) else hint = true
+    }
+    if (hint) {
+        Text(stringResource(R.string.widget_add_manual), style = MaterialTheme.typography.bodyMedium, color = LifePinTheme.colors.muted, modifier = Modifier.padding(20.dp))
     }
 }
 
 /** แถวตั้งค่า: ชื่อทางซ้าย ค่าปัจจุบันทางขวา */
 @Composable
-private fun SettingRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+private fun SettingRow(label: String, value: String, icon: ImageVector = LpIcons.UpDown, onClick: (() -> Unit)? = null) {
     val c = LifePinTheme.colors
     Box(Modifier.fillMaxWidth().height(CardHeight)) {
         Row(
@@ -775,7 +680,7 @@ private fun SettingRow(label: String, value: String, onClick: (() -> Unit)? = nu
             Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Text(value, style = MaterialTheme.typography.bodyMedium, color = c.muted)
             if (onClick != null) {
-                Icon(LpIcons.UpDown, null, tint = c.muted, modifier = Modifier.padding(start = 12.dp).size(20.dp))
+                Icon(icon, null, tint = c.muted, modifier = Modifier.padding(start = 12.dp).size(20.dp))
             } else {
                 Spacer(Modifier.width(32.dp))
             }

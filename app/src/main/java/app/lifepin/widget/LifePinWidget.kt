@@ -100,33 +100,40 @@ private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: 
     val mini = size.height.value < 100f
     val count = if (mini) 1 else widgetItemCount(size.width.value, size.height.value)
 
-    // กว้างพอ (4 ช่อง) วางปุ่มไมค์ไว้ด้านขวาเพื่อไม่กินความสูงของรายการ แคบ (2 ช่อง) วางไว้ด้านล่าง
-    val micOnSide = mini || size.width.value >= 200f
     var rootModifier = GlanceModifier
         .fillMaxSize()
         .appWidgetBackground()
-        .cornerRadius(24.dp)
+        // 2×1 เป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
+        .cornerRadius(if (mini) (size.height.value / 2f).dp else 24.dp)
     rootModifier = if (background != null) {
         rootModifier.background(ImageProvider(background), ContentScale.Crop)
     } else {
         rootModifier.background(ColorProvider(colors.bg))
     }
-    rootModifier = rootModifier.padding(12.dp)
-
-    if (micOnSide) {
-        Row(modifier = rootModifier, verticalAlignment = Alignment.CenterVertically) {
-            ItemsList(context, items, count, colors, mini, GlanceModifier.defaultWeight().fillMaxHeight())
+    if (mini) {
+        // 2×1: รายการ | เส้นตรงคั่น | ไมค์กึ่งกลาง (ตรงกับ Prototype)
+        Row(modifier = rootModifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ItemsList(context, items, count, colors, true, GlanceModifier.defaultWeight().fillMaxHeight())
             Spacer(GlanceModifier.width(8.dp))
-            Column(
-                modifier = GlanceModifier.fillMaxHeight(),
-                verticalAlignment = if (mini) Alignment.CenterVertically else Alignment.Bottom,
-            ) { MicButton(context, colors) }
+            Box(GlanceModifier.width(1.dp).fillMaxHeight().background(ColorProvider(colors.line))) {}
+            MicButton(context, colors, GlanceModifier.width(44.dp).fillMaxHeight())
         }
     } else {
-        Column(modifier = rootModifier) {
-            ItemsList(context, items, count, colors, mini, GlanceModifier.defaultWeight().fillMaxWidth())
-            Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                MicButton(context, colors)
+        // ขนาดอื่น: ข้อความเต็มกว้าง ไมค์ลอยมุมขวาล่างพร้อมเส้นโค้งรับมุม
+        Box(modifier = rootModifier) {
+            Box(GlanceModifier.fillMaxSize().padding(12.dp)) {
+                ItemsList(context, items, count, colors, false, GlanceModifier.fillMaxSize())
+            }
+            Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                Image(
+                    provider = ImageProvider(R.drawable.widget_corner_arc),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(ColorProvider(colors.line)),
+                    modifier = GlanceModifier.size(54.dp),
+                )
+            }
+            Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                MicButton(context, colors, GlanceModifier.size(48.dp))
             }
         }
     }
@@ -190,36 +197,32 @@ private fun ItemLine(context: Context, item: ItemEntity, colors: WidgetColors, m
         }
         if (item.pinned && !mini) {
             // กล่องกว้างคงที่ ไม่ให้ไอคอนแย่งที่ของชื่อรายการ
-            Box(modifier = GlanceModifier.width(16.dp).height(30.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = GlanceModifier.width(24.dp).height(30.dp), contentAlignment = Alignment.Center) {
                 Image(
                     provider = ImageProvider(R.drawable.ic_pin),
                     contentDescription = context.getString(R.string.due_pinned),
-                    colorFilter = ColorFilter.tint(ColorProvider(colors.primary)),
-                    modifier = GlanceModifier.size(14.dp),
+                    colorFilter = ColorFilter.tint(ColorProvider(colors.text.copy(alpha = 0.45f))),
+                    modifier = GlanceModifier.size(24.dp),
                 )
             }
         }
     }
 }
 
-/** แตะแล้วเปิดแอปที่หน้า Quick Note และอัดทันที */
+/** แตะแล้วเปิดแอปที่หน้า Quick Note และอัดทันที ไอคอนไมค์เปล่าสีจาง ไม่มีวงกลม (พื้นที่แตะอย่างน้อย 44–48dp ตาม [modifier]) */
 @Composable
-private fun MicButton(context: Context, colors: WidgetColors) {
+private fun MicButton(context: Context, colors: WidgetColors, modifier: GlanceModifier) {
     val recordIntent = Intent(context, MainActivity::class.java)
         .setAction(MainActivity.ACTION_RECORD)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     Box(
-        modifier = GlanceModifier
-            .size(48.dp)
-            .cornerRadius(24.dp)
-            .background(ColorProvider(colors.primary))
-            .clickable(actionStartActivity(recordIntent)),
+        modifier = modifier.clickable(actionStartActivity(recordIntent)),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             provider = ImageProvider(R.drawable.ic_mic),
             contentDescription = context.getString(R.string.widget_mic_description),
-            colorFilter = ColorFilter.tint(ColorProvider(colors.onPrimary)),
+            colorFilter = ColorFilter.tint(ColorProvider(colors.text.copy(alpha = 0.45f))),
             modifier = GlanceModifier.size(24.dp),
         )
     }

@@ -31,10 +31,10 @@ interface ItemDao {
     )
     fun observeInFolder(folderId: Long?): Flow<List<ItemEntity>>
 
-    /** Quick Note ล่าสุด (ไม่รวมที่ archive) ใช้กับ Widget */
+    /** Quick Note ที่ Widget แสดง เรียงเหมือนหน้า Quick Note เสมอ (ปักหมุดก่อน แล้วใหม่ไปเก่า) รายการบนสุดคือที่ Widget 2×1 โชว์ */
     @Query(
         "SELECT * FROM item WHERE archived_at IS NULL AND folder_id IS NULL " +
-            "ORDER BY created_at DESC, id DESC LIMIT :limit",
+            "ORDER BY pinned DESC, created_at DESC, id DESC LIMIT :limit",
     )
     suspend fun latest(limit: Int): List<ItemEntity>
 

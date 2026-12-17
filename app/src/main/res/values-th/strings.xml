@@ -3,7 +3,6 @@
     <string name="app_name">LifePin</string>
     <string name="nav_home">หน้าหลัก</string>
     <string name="nav_quick">Quick Note</string>
-    <string name="nav_widget">Widget</string>
     <string name="nav_settings">ตั้งค่า</string>
     <string name="section_folders">โฟลเดอร์</string>
     <string name="archive_title">Archive</string>
@@ -24,6 +23,7 @@
     <string name="settings_theme">ธีม</string>
     <string name="theme_dark">มืด</string>
     <string name="theme_light">สว่าง</string>
+    <string name="theme_system">ระบบ</string>
     <string name="untitled">ไม่มีชื่อ</string>
     <string name="note_title_hint">หัวข้อ</string>
     <string name="photo_description">รูปที่แนบ</string>
@@ -65,7 +65,12 @@
     <string name="onboarding_body">LifePin แปลงเสียงของคุณเป็นโน้ตโดยไม่เก็บไฟล์เสียง เก็บเฉพาะข้อความ อนุญาตไมค์ตอนนี้เพื่อให้อัดจาก Widget ได้ทันที</string>
     <string name="onboarding_allow">อนุญาตไมค์</string>
     <string name="onboarding_skip">ไว้ทีหลัง</string>
-    <string name="widget_description">โน้ตล่าสุด พร้อมปุ่มไมค์</string>
+    <string name="widget_description">Quick Note ล่าสุด พร้อมปุ่มไมค์</string>
+    <string name="widget_label_quick">Quick Note</string>
+    <string name="widget_preview_sample">ประชุมทีมวันพุธ 10 โมง</string>
+    <string name="settings_widget">Widget</string>
+    <string name="widget_state_on">ใช้</string>
+    <string name="widget_state_off">ไม่ใช้</string>
     <string name="widget_empty">ยังไม่มีรายการ แตะไมค์เพื่อบันทึก</string>
     <string name="widget_mic_description">บันทึกเสียง</string>
     <string name="tile_label">บันทึกเสียง</string>
@@ -214,7 +219,5 @@
         <item>ด่วน</item>
     </string-array>
     <string name="toast_saved">บันทึกแล้ว</string>
-    <string name="widget_mock_title">หน้าจอหลัก (จำลอง)</string>
-    <string name="widget_note">แสดงเฉพาะ Quick Note · แตะไมค์ → เปิดหน้า Quick Note และอัดทันที จบเองเมื่อเงียบ</string>
     <string name="action_close">ปิด</string>
 </resources>

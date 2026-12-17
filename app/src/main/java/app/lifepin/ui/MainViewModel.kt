@@ -29,7 +29,6 @@ sealed interface Route {
     data class Folder(val id: Long) : Route
     data object Archive : Route
     data object Quick : Route
-    data object Widget : Route
     data object Settings : Route
     data class Note(val id: Long, val from: Route) : Route
 }
@@ -57,7 +56,7 @@ class MainViewModel(
         val target = when (r) {
             is Route.Note -> r.from
             is Route.Folder, Route.Archive -> Route.Home
-            Route.Quick, Route.Widget, Route.Settings -> Route.Home
+            Route.Quick, Route.Settings -> Route.Home
             Route.Home -> return false
         }
         if (r is Route.Note) closeNote(r.id)

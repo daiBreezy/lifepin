@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
 
-enum class ThemeMode { DARK, LIGHT }
+enum class ThemeMode { DARK, LIGHT, SYSTEM }
 
 class AppSettings(context: Context) {
     private val store = context.applicationContext.settingsStore

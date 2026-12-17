@@ -10,15 +10,15 @@ import androidx.compose.ui.graphics.Color
 import java.io.File
 
 /** สีของ Widget ตามธีมของแอป ชุดเดียวกับ Prototype */
-data class WidgetColors(val bg: Color, val text: Color, val muted: Color, val primary: Color, val onPrimary: Color) {
+data class WidgetColors(val bg: Color, val text: Color, val muted: Color, val primary: Color, val onPrimary: Color, val line: Color) {
     companion object {
-        private val Dark = WidgetColors(Color(0xFF18191D), Color(0xFFD4D6DA), Color(0xBFD4D6DA), Color(0xFF3DF5B0), Color(0xFF00261B))
-        private val Light = WidgetColors(Color(0xFFF2F7F5), Color(0xFF16201C), Color(0xB816201C), Color(0xFF00795A), Color(0xFFDDE0E3))
+        private val Dark = WidgetColors(Color(0xFF18191D), Color(0xFFD4D6DA), Color(0xBFD4D6DA), Color(0xFF3DF5B0), Color(0xFF00261B), Color(0x14FFFFFF))
+        private val Light = WidgetColors(Color(0xFFF2F7F5), Color(0xFF16201C), Color(0xB816201C), Color(0xFF00795A), Color(0xFFDDE0E3), Color(0x1F16201C))
 
         /** บนพื้นรูปถ่ายใช้ตัวหนังสือสีอ่อนเสมอ */
         fun of(dark: Boolean, onPhoto: Boolean): WidgetColors {
             val base = if (dark) Dark else Light
-            return if (onPhoto) base.copy(text = Color(0xFFDDE0E3), muted = Color(0xFFDDDDDD)) else base
+            return if (onPhoto) base.copy(text = Color(0xFFDDE0E3), muted = Color(0xFFDDDDDD), line = Color(0x24FFFFFF)) else base
         }
     }
 }
