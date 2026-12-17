@@ -20,7 +20,7 @@ class FlatWidgetTest {
     }
 
     @Test fun pillHeightFollowsRatioButNeverExceedsCell() {
-        assertEquals(148f, flatPillHeight(385f, 200f), 1f)  // ช่องสูง → ลดลงเป็น ~2.6:1
+        assertEquals(181.6f, flatPillHeight(385f, 200f), 1f)  // ช่องสูง → ใช้ความกว้าง ÷ 2.12
         assertEquals(40f, flatPillHeight(300f, 40f), 0.01f) // ช่องเตี้ยอยู่แล้ว → ใช้ความสูงช่อง
     }
 }

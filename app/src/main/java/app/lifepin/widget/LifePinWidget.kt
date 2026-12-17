@@ -64,8 +64,11 @@ const val WIDGET_MAX_ITEMS = 3
 fun isFlatWidget(widthDp: Float, heightDp: Float): Boolean =
     heightDp < 100f || (heightDp > 0f && widthDp / heightDp >= 2.2f && heightDp <= 130f)
 
-/** ความสูง Pill: สัดส่วนกว้าง:สูง ≈ 2.6 (วัดจาก Clock ของ Xiaomi) แต่ไม่เกินความสูงช่อง */
-fun flatPillHeight(widthDp: Float, heightDp: Float): Float = minOf(heightDp, widthDp / 2.6f)
+/**
+ * ความสูง Pill: Clock ของ Xiaomi กว้าง:สูง = 2.56 จากภาพจริง แต่ options ที่ HyperOS รายงานให้มีความกว้างน้อยกว่าจริง ~18%
+ * (วัดจาก v0.2.10: ได้ 3.15:1) จึงใช้ตัวหาร 2.12 กับความกว้างที่รายงาน เพื่อให้ได้ ~2.56:1 บนหน้าจอ แต่ไม่เกินความสูงช่อง
+ */
+fun flatPillHeight(widthDp: Float, heightDp: Float): Float = minOf(heightDp, widthDp / 2.12f)
 
 fun widgetItemCount(widthDp: Float, heightDp: Float): Int = when {
     heightDp >= 200f -> 3
