@@ -226,11 +226,13 @@ class ItemRepository(
 
     suspend fun addAttachment(itemId: Long, file: String) {
         dao.insertAttachment(AttachmentEntity(itemId = itemId, file = file, createdAt = now()))
+        onChanged() // Widget ใช้รูปของรายการเป็นพื้นหลัง ต้องรีเฟรชด้วย
     }
 
     suspend fun removeAttachment(attachment: AttachmentEntity) {
         dao.deleteAttachment(attachment.id)
         deleteFile(attachment.file)
+        onChanged()
         val item = dao.getById(attachment.itemId) ?: return
         if (item.cover == attachment.file) setCover(item.id, null)
     }

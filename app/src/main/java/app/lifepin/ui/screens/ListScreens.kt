@@ -644,7 +644,7 @@ fun SettingsScreen(vm: MainViewModel) {
     }
 }
 
-/** แถว Widget ในหน้าตั้งค่า: ค่า "ใช้/ไม่ใช้" แตะแล้วขอวาง Widget (ระบบถามยืนยัน) */
+/** แถว Widget ในหน้าตั้งค่า: แสดง "ใช้/ไม่ใช้" แตะแล้วขอวาง Widget (ระบบถามยืนยัน) หรือบอกวิธีเอาออก */
 @Composable
 private fun WidgetRows() {
     val context = LocalContext.current
@@ -658,10 +658,11 @@ private fun WidgetRows() {
         label = stringResource(R.string.settings_widget),
         value = stringResource(if (used) R.string.widget_state_on else R.string.widget_state_off),
     ) {
-        if (manager.isRequestPinAppWidgetSupported) manager.requestPinAppWidget(component, null, null) else hint = true
+        // Android ไม่ให้แอปลบ Widget เอง: ถ้ามีแล้วบอกวิธีเอาออก ถ้ายังไม่มีให้ขอวาง
+        if (used || !manager.isRequestPinAppWidgetSupported) hint = !hint else manager.requestPinAppWidget(component, null, null)
     }
     if (hint) {
-        Text(stringResource(R.string.widget_add_manual), style = MaterialTheme.typography.bodyMedium, color = LifePinTheme.colors.muted, modifier = Modifier.padding(20.dp))
+        Text(stringResource(if (used) R.string.widget_remove_hint else R.string.widget_add_manual), style = MaterialTheme.typography.bodyMedium, color = LifePinTheme.colors.muted, modifier = Modifier.padding(20.dp))
     }
 }
 

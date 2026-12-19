@@ -220,4 +220,5 @@
     </string-array>
     <string name="toast_saved">บันทึกแล้ว</string>
     <string name="action_close">ปิด</string>
+    <string name="widget_remove_hint">Android ไม่ให้แอปลบ Widget เอง กดค้างที่ Widget LifePin บนหน้าจอหลัก แล้วเลือกลบ</string>
 </resources>

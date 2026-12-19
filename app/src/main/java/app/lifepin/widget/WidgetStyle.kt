@@ -3,9 +3,7 @@ package app.lifepin.widget
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Shader
 import androidx.compose.ui.graphics.Color
 import java.io.File
 
@@ -23,7 +21,7 @@ data class WidgetColors(val bg: Color, val text: Color, val muted: Color, val pr
     }
 }
 
-/** ย่อรูปแล้วไล่สีดำทับ (บนเข้ม ล่างจาง) ให้ตัวหนังสืออ่านออก คืน null ถ้าเปิดรูปไม่ได้ */
+/** ย่อรูปแล้วทับสีดำบางๆ ทั้งผืน (ไม่ไล่เฉด) ให้ตัวหนังสืออ่านออก คืน null ถ้าเปิดรูปไม่ได้ */
 fun widgetBackground(file: File): Bitmap? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
@@ -32,12 +30,7 @@ fun widgetBackground(file: File): Bitmap? = runCatching {
     val source = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
     val out = source.copy(Bitmap.Config.ARGB_8888, true)
     val paint = Paint()
-    paint.shader = LinearGradient(
-        0f, 0f, 0f, out.height.toFloat(),
-        intArrayOf(0xC7000000.toInt(), 0x80000000.toInt(), 0x40000000),
-        floatArrayOf(0f, .55f, 1f),
-        Shader.TileMode.CLAMP,
-    )
+    paint.color = 0x66000000
     Canvas(out).drawRect(0f, 0f, out.width.toFloat(), out.height.toFloat(), paint)
     out
 }.getOrNull()

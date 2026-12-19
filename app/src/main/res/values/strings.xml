@@ -225,4 +225,5 @@
     </string-array>
     <string name="toast_saved">Saved</string>
     <string name="action_close">Close</string>
+    <string name="widget_remove_hint">Android doesn\'t let apps remove a widget. Press and hold the LifePin widget on your home screen, then choose Remove.</string>
 </resources>

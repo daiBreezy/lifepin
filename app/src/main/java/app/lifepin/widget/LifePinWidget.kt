@@ -96,16 +96,19 @@ class LifePinWidget : GlanceAppWidget() {
         val items = repo.latest(WIDGET_MAX_ITEMS)
         val dark = AppSettings(context).theme.first() == ThemeMode.DARK
         val photos = repo.observePhotos().first()
-        val background = items.firstNotNullOfOrNull { photos[it.id]?.firstOrNull() }
-            ?.let { widgetBackground(AppGraph.attachments(context).file(it)) }
-        provideContent {
-            WidgetContent(items, background, WidgetColors.of(dark, onPhoto = background != null))
-        }
+        val store = AppGraph.attachments(context)
+        // เตรียมรูปพื้นหลังของแต่ละรายการ แล้วเลือกตามจำนวนรายการที่ขนาดนั้นแสดงจริง
+        val backgrounds = items.mapNotNull { item ->
+            (item.cover ?: photos[item.id]?.firstOrNull())
+                ?.let { widgetBackground(store.file(it)) }
+                ?.let { item.id to it }
+        }.toMap()
+        provideContent { WidgetContent(items, backgrounds, dark) }
     }
 }
 
 @Composable
-private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: WidgetColors) {
+private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap>, dark: Boolean) {
     val context = LocalContext.current
     val size = LocalSize.current
     // โหมด Responsive ให้แค่ "ขนาดที่ประกาศไว้ใกล้สุด" ไม่ใช่ขนาดจริง ซึ่ง Launcher ที่ช่องสูงอย่าง HyperOS
@@ -116,6 +119,9 @@ private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: 
     // แบน = เตี้ยมาก หรือ กว้างกว่าสูงตั้งแต่ ~2.2 เท่าและสูงไม่เกิน 130dp → ทรง Pill แถวเดียว ไมค์อยู่ข้างๆ
     val mini = isFlatWidget(realW, realH)
     val count = if (mini) 1 else widgetItemCount(size.width.value, size.height.value)
+    // พื้นหลังใช้รูปของรายการแรกที่มีรูป ในบรรดารายการที่แสดงอยู่จริงเท่านั้น
+    val background = items.take(count).firstNotNullOfOrNull { backgrounds[it.id] }
+    val colors = WidgetColors.of(dark, onPhoto = background != null)
 
     // แบน: Pill สูงตามสัดส่วนมาตรฐาน (กว้าง ÷ 2.6 เท่า Widget นาฬิกาของ Xiaomi) จัดกึ่งกลางในช่อง ไม่เต็มความสูงช่อง
     val pillH = flatPillHeight(realW, realH)
@@ -123,6 +129,7 @@ private fun WidgetContent(items: List<ItemEntity>, background: Bitmap?, colors: 
         .let { if (mini) it.fillMaxWidth().height(pillH.dp) else it.fillMaxSize().appWidgetBackground() }
         // แบนเป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
         .cornerRadius(if (mini) (pillH / 2f).dp else 24.dp)
+        .clickable(actionStartActivity(quickIntent(context)))
     rootModifier = if (background != null) {
         rootModifier.background(ImageProvider(background), ContentScale.Crop)
     } else {
@@ -212,7 +219,7 @@ private fun ItemLine(context: Context, item: ItemEntity, colors: WidgetColors, m
                 ),
                 modifier = modifier
                     .padding(vertical = if (mini) 0.dp else 6.dp, horizontal = 4.dp)
-                    .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
+                    .clickable(actionStartActivity(quickIntent(context))),
             )
         }
         if (item.pinned && !mini) {
@@ -228,6 +235,11 @@ private fun ItemLine(context: Context, item: ItemEntity, colors: WidgetColors, m
         }
     }
 }
+
+/** แตะส่วนอื่นของ Widget → เปิดแอปที่หน้า Quick Note */
+private fun quickIntent(context: Context) = Intent(context, MainActivity::class.java)
+    .setAction(MainActivity.ACTION_QUICK)
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
 /** แตะแล้วเปิดแอปที่หน้า Quick Note และอัดทันที ไอคอนไมค์เปล่าสีจาง ไม่มีวงกลม (พื้นที่แตะอย่างน้อย 44–48dp ตาม [modifier]) */
 @Composable

@@ -67,6 +67,12 @@ class MainActivity : ComponentActivity() {
      * จบเองเมื่อเงียบสักพัก ถ้ายังไม่มีสิทธิ์ไมค์จะเปิดมาที่ onboarding ตามปกติ
      */
     private fun handleRecordIntent(intent: Intent?) {
+        if (intent?.action == ACTION_QUICK) {
+            // แตะส่วนอื่นของ Widget: เปิดหน้า Quick Note เฉยๆ ไม่อัด
+            intent.action = null
+            viewModel.go(Route.Quick)
+            return
+        }
         if (intent?.action != ACTION_RECORD) return
         intent.action = null // กันเริ่มซ้ำเมื่อ activity ถูกสร้างใหม่
         viewModel.go(Route.Quick)
@@ -78,5 +84,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_RECORD = "app.lifepin.action.RECORD"
+        const val ACTION_QUICK = "app.lifepin.action.QUICK"
     }
 }
