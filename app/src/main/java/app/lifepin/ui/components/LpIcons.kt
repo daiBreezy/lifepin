@@ -31,8 +31,15 @@ object LpIcons {
 
     private const val PIN = "M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"
 
-    val Pin = icon("pin") { solid(PIN) }
-    val PinOutline = icon("pinOutline") { line(PIN) }
+    // Prototype ย่อหมุดเหลือ 82% รอบกึ่งกลาง
+    private fun ImageVector.Builder.scaledPin(draw: ImageVector.Builder.() -> Unit) {
+        addGroup(scaleX = .82f, scaleY = .82f, translationX = 2.16f, translationY = 1.75f)
+        draw()
+        clearGroup()
+    }
+
+    val Pin = icon("pin") { scaledPin { solid(PIN) } }
+    val PinOutline = icon("pinOutline") { scaledPin { line(PIN, width = 2.2f) } }
     val Archive = icon("archive") {
         line("M4 7l1.4-2.4A1 1 0 0 1 6.3 4h11.4a1 1 0 0 1 .9.6L20 7M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zM9.5 12h5")
     }
@@ -55,27 +62,32 @@ object LpIcons {
     }
     val Back = icon("back") { line("M15 5l-7 7 7 7") }
     val Chevron = icon("chevron") { line("M9 5l7 7-7 7") }
-    val Tick = icon("tick") { line("M5 12.5l4.5 4.5L19 7.5", width = 3.2f) }
+    val Tick = icon("tick") { line("M5 12.5l4.5 4.5L19 7.5", width = 3.4f) }
     val CheckboxToggle = icon("checkboxToggle") {
         line("M8.5 4h7A4.5 4.5 0 0 1 20 8.5v7a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5v-7A4.5 4.5 0 0 1 8.5 4z")
         line("M8.5 12.2l2.5 2.5 4.5-5")
     }
     val Mic = icon("mic") {
-        line("M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6")
+        solid("M12,14c1.66,0 3,-1.34 3,-3V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z")
     }
     val Widgets = icon("widgets") {
-        line("M5 4h5v5H5zM14 4h5v5h-5zM5 13h5v5H5zM14 13h5v5h-5z")
+        line("M6 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM15 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM6 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM15 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z")
     }
-    val UpDown = icon("upDown") { line("M8 9.5l4-4 4 4M8 14.5l4 4 4-4") }
-    val Table = icon("table") { line("M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M4 14.5h16M12 5v14") }
-    val Clip = icon("clip") { line("M19 11.5l-7.2 7.2a4.5 4.5 0 0 1-6.4-6.4l7.6-7.6a3 3 0 0 1 4.3 4.3l-7.6 7.6a1.5 1.5 0 0 1-2.2-2.1l7-7") }
+    val UpDown = icon("upDown") { line("M8 10l4-4 4 4M8 14l4 4 4-4") }
+    val Table = icon("table") { line("M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM4 10h16M4 15h16M12 10v10") }
+    val Clip = icon("clip") { line("M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7") }
     val Close = icon("close") { line("M6 6l12 12M18 6L6 18") }
     val Plus = icon("plus") { line("M12 5v14M5 12h14") }
     val Share = icon("share") {
-        line("M20 5.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM9 12a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM20 18.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM8.7 10.8l6.6-4M8.7 13.2l6.6 4")
+        line("M20.6 5.5a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 0 1 5.2 0zM8.6 12a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 0 1 5.2 0zM20.6 18.5a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 0 1 5.2 0zM8.4 10.8l7.2-4M8.4 13.2l7.2 4")
     }
-    val ListView = icon("listView") { line("M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01") }
-    val More = icon("more") { line("M12 5.5h.01M12 12h.01M12 18.5h.01", width = 3.2f) }
+    val ListView = icon("listView") {
+        line("M9 7h11M9 12h11M9 17h11")
+        line("M4.5 7h.01M4.5 12h.01M4.5 17h.01", width = 3f)
+    }
+    val More = icon("more") {
+        solid("M13.8 5.5a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 0 1 3.6 0zM13.8 12a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 0 1 3.6 0zM13.8 18.5a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 0 1 3.6 0z")
+    }
     val Pencil = icon("pencil") { line("M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8 18.5 4 20zM14 6.5l3 3") }
     val Trash = icon("trash") { line("M4.5 6h15M9.5 6V3.5h5V6M6.3 6l1 14.5h9.4l1-14.5M10 10v7M14 10v7") }
 }
