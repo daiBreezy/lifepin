@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -114,10 +115,14 @@ fun SwipeItemRow(
         offset.animateTo(target)
     }
 
+    val pageDim = LocalPageDim.current
+    val isNewRow = LocalFloodAnchor.current.newId == item.id
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(CardHeight),
+            .height(CardHeight)
+            .flightRow(item.id)
+            .graphicsLayer { alpha = if (isNewRow) 1f else pageDim() },
     ) {
         Row(Modifier.fillMaxSize()) {
             val leftW = with(density) { offset.value.coerceAtLeast(0f).toDp() }

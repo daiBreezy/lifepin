@@ -664,13 +664,11 @@ fun NoteScreen(vm: MainViewModel, id: Long, onCamera: (Long) -> Unit, onGallery:
             if (!readOnly) Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(c.card)
-                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.line), RoundedCornerShape(22.dp))
+                    .padding(top = 4.dp, bottom = 12.dp)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val divider: @Composable () -> Unit = {
                     Box(Modifier.padding(horizontal = 4.dp).size(width = 1.dp, height = 24.dp).background(c.line))

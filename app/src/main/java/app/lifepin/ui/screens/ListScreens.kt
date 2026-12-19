@@ -74,6 +74,18 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import app.lifepin.ui.components.LiveText
 import app.lifepin.ui.components.FlyingText
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import app.lifepin.ui.components.LocalFloodAnchor
+import app.lifepin.ui.components.LocalPageDim
+import app.lifepin.ui.components.LocalThemeReveal
+import app.lifepin.ui.components.MicButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import app.lifepin.ui.components.FlightTarget
 import app.lifepin.ui.components.LocalFlightTarget
 import kotlinx.coroutines.delay
@@ -523,7 +535,8 @@ fun QuickScreen(
     val items by vm.quickNotes.collectAsStateWithLifecycle()
     val cardView by vm.cardView.collectAsStateWithLifecycle()
     val c = LifePinTheme.colors
-    val recording = voiceState is VoiceState.Listening || voiceState is VoiceState.Starting
+    val sim = LocalFloodAnchor.current.simulating
+    val recording = voiceState is VoiceState.Listening || voiceState is VoiceState.Starting || sim
     val micSize = 60.dp
     val dockBottom = 48.dp
     val speaking = recording || voiceState is VoiceState.Processing
@@ -532,6 +545,15 @@ fun QuickScreen(
     var origin by remember { mutableStateOf(Offset.Zero) }
     var liveAt by remember { mutableStateOf<Offset?>(null) }
     val density = LocalDensity.current
+    val anchor = LocalFloodAnchor.current
+    // หน้าเดิมหรี่ลงตอนอัด (เห็นน้ำชัด) แล้วค่อยๆ ชัดกลับตามน้ำที่ไหลกลับ ไม่กระโดดกลับทันที
+    val dimmed = speaking
+    val dim by animateFloatAsState(
+        if (dimmed) .08f else 1f,
+        if (dimmed) tween(700, easing = FastOutSlowInEasing) else tween(1900, easing = CubicBezierEasing(.55f, 0f, .35f, 1f)),
+        label = "pageDim",
+    )
+    LaunchedEffect(flight) { if (flight != null) anchor.newId = flight?.first }
     // หาแถวใหม่ไม่เจอ (เช่น อยู่นอกจอ) ให้จบไปเลย
     LaunchedEffect(flight) {
         if (flight != null) {
@@ -541,19 +563,41 @@ fun QuickScreen(
         }
     }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        CompositionLocalProvider(LocalPageDim provides { dim }) {
         Column(Modifier.fillMaxSize()) {
-            TitleBar(stringResource(R.string.quick_title)) { ViewToggle(cardView) { vm.setCardView(!cardView) } }
-            if (items.isNotEmpty()) SectionLabel(stringResource(R.string.section_latest))
+            val debuggable = (LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            val simScope = rememberCoroutineScope()
+            Box(
+                Modifier
+                    .graphicsLayer { alpha = dim }
+                    // build debug เท่านั้น: แตะชื่อหน้าเพื่อจำลองอัดเสียง 4 วินาทีแล้วบันทึกโน้ต
+                    .then(if (debuggable) Modifier.clickable {
+                        simScope.launch {
+                            anchor.simulating = true
+                            delay(4000)
+                            anchor.simulating = false
+                            vm.addQuick("ทดสอบจำลองการอัดเสียง", "th")
+                        }
+                    } else Modifier),
+            ) {
+                Column {
+                    TitleBar(stringResource(R.string.quick_title)) { ViewToggle(cardView) { vm.setCardView(!cardView) } }
+                    if (items.isNotEmpty()) SectionLabel(stringResource(R.string.section_latest))
+                }
+            }
             if (items.isEmpty()) {
                 Text(stringResource(R.string.quick_empty), style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
             }
             if (cardView) {
-                NoteCardGrid(vm, items, photos, bottomPadding = dockBottom + micSize + 40.dp)
+                Box(Modifier.graphicsLayer { alpha = dim }) {
+                    NoteCardGrid(vm, items, photos, bottomPadding = dockBottom + micSize + 40.dp)
+                }
             } else {
-                CompositionLocalProvider(LocalFlightTarget provides flight?.let { f -> FlightTarget(f.first) { if (target == null) target = it } }) {
+                CompositionLocalProvider(LocalFlightTarget provides flight?.let { f -> FlightTarget(f.first, reportRow = { anchor.row = it }) { if (target == null) target = it } }) {
                     ItemList(vm, items, photos, bottomPadding = dockBottom + micSize + 40.dp)
                 }
             }
+        }
         }
         if (speaking && partial.isNotEmpty()) {
             Box(
@@ -596,12 +640,15 @@ fun QuickScreen(
                 TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.open_settings)) }
             }
             val micDescription = stringResource(R.string.mic_note_description)
-            Box(
-                Modifier
-                    .size(micSize)
-                    .shadow(8.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(c.accent)
+            MicButton(
+                recording = recording,
+                size = micSize,
+                modifier = Modifier
+                    .onGloballyPositioned {
+                        val b = it.boundsInRoot()
+                        anchor.button = b.center
+                        anchor.buttonRadius = b.width / 2f
+                    }
                     .semantics { role = Role.Button; contentDescription = micDescription }
                     .pointerInput(Unit) {
                         detectTapGestures(onPress = {
@@ -610,8 +657,7 @@ fun QuickScreen(
                             onMicRelease()
                         })
                     },
-                contentAlignment = Alignment.Center,
-            ) { Icon(LpIcons.Mic, null, tint = c.onAccent, modifier = Modifier.size(28.dp)) }
+            )
         }
     }
 }
@@ -635,7 +681,7 @@ fun SettingsScreen(vm: MainViewModel) {
     Column(Modifier.fillMaxSize()) {
         TitleBar(stringResource(R.string.settings_title))
         VerticalGap(12.dp)
-        ChoiceRow(stringResource(R.string.settings_theme), themes, theme) { vm.setTheme(it) }
+        ChoiceRow(stringResource(R.string.settings_theme), themes, theme, reveal = true) { vm.setTheme(it) }
         ChoiceRow(stringResource(R.string.settings_voice_language), languages, language) { vm.setVoiceLanguage(it) }
         val dayOptions = listOf(7, 14, 30).associateWith { pluralStringResource(R.plurals.day_count, it, it) }
         ChoiceRow(stringResource(R.string.settings_quick_days), dayOptions, quickDays) { vm.setQuickDays(it) }
@@ -691,16 +737,28 @@ private fun SettingRow(label: String, value: String, icon: ImageVector = LpIcons
 }
 
 @Composable
-private fun <T> ChoiceRow(label: String, options: Map<T, String>, selected: T, onSelect: (T) -> Unit) {
+private fun <T> ChoiceRow(label: String, options: Map<T, String>, selected: T, reveal: Boolean = false, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    val themeReveal = LocalThemeReveal.current
+    var spot by remember { mutableStateOf(Offset.Zero) }
+    val density = LocalDensity.current
+    Box(
+        Modifier.onGloballyPositioned {
+            val b = it.boundsInRoot()
+            // กลางตัวหนังสือค่าที่เลือก (ชิดขวา)
+            spot = Offset(b.right - with(density) { 56.dp.toPx() }, b.center.y)
+        },
+    ) {
         SettingRow(label, options[selected].orEmpty()) { open = true }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp)) {
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { (value, name) ->
                     DropdownMenuItem(
                         text = { Text(name) },
-                        onClick = { open = false; onSelect(value) },
+                        onClick = {
+                            open = false
+                            if (reveal && value != selected) themeReveal.start(spot) { onSelect(value) } else onSelect(value)
+                        },
                         trailingIcon = if (value == selected) {
                             { Icon(LpIcons.Tick, null, modifier = Modifier.size(16.dp)) }
                         } else {

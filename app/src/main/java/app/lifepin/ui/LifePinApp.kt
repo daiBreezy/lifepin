@@ -51,7 +51,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lifepin.ui.components.Notice
 import app.lifepin.ui.components.NoticeBar
+import androidx.compose.runtime.CompositionLocalProvider
+import app.lifepin.ui.components.FloodAnchor
+import app.lifepin.ui.components.LocalFloodAnchor
+import app.lifepin.ui.components.LocalThemeReveal
 import app.lifepin.ui.components.RecordingBackground
+import app.lifepin.ui.components.ThemeRevealHost
 import app.lifepin.voice.VoiceState
 import app.lifepin.R
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -154,6 +159,9 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
 
     BackHandler(enabled = route != Route.Home) { viewModel.back() }
 
+    val floodAnchor = remember { FloodAnchor() }
+    ThemeRevealHost { themeReveal ->
+    CompositionLocalProvider(LocalFloodAnchor provides floodAnchor, LocalThemeReveal provides themeReveal) {
     Box(
         Modifier
             .fillMaxSize()
@@ -163,7 +171,7 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
         val partial by speech.partial.collectAsStateWithLifecycle()
         if (onboardingDone == true) {
             RecordingBackground(
-                active = route == Route.Quick && (voiceState is VoiceState.Listening || voiceState is VoiceState.Starting),
+                active = route == Route.Quick && (voiceState is VoiceState.Listening || voiceState is VoiceState.Starting || floodAnchor.simulating),
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -232,6 +240,8 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                 Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 150.dp),
             ) { viewModel.message.value = null }
         }
+    }
+    }
     }
 }
 

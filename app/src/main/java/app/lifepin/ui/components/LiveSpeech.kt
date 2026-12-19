@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 
 /** รายการใหม่ที่กำลังรอให้ข้อความบินเข้าไป: ซ่อนชื่อในแถวและรายงานตำแหน่ง */
-class FlightTarget(val itemId: Long, val report: (Rect) -> Unit)
+class FlightTarget(val itemId: Long, val reportRow: (Rect) -> Unit = {}, val report: (Rect) -> Unit)
 
 val LocalFlightTarget = staticCompositionLocalOf<FlightTarget?> { null }
 
@@ -110,4 +110,12 @@ fun Modifier.flightSlot(itemId: Long): Modifier {
     return this
         .onGloballyPositioned { target.report(it.boundsInRoot()) }
         .graphicsLayer { alpha = 0f }
+}
+
+/** ใช้กับกล่องแถวทั้งแถว: บอกตำแหน่งให้น้ำที่หดกลับรู้ว่าต้องรวมเป็นทรงไหน */
+@Composable
+fun Modifier.flightRow(itemId: Long): Modifier {
+    val target = LocalFlightTarget.current
+    if (target == null || target.itemId != itemId) return this
+    return this.onGloballyPositioned { target.reportRow(it.boundsInRoot()) }
 }
