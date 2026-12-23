@@ -58,6 +58,9 @@ class ItemRepository(
     /** Quick Note ล่าสุด สำหรับ Widget */
     suspend fun latest(limit: Int): List<ItemEntity> = dao.latest(limit)
 
+    /** Quick Note ล่าสุดแบบติดตามการเปลี่ยนแปลง สำหรับ Widget */
+    fun observeLatest(limit: Int): Flow<List<ItemEntity>> = dao.observeLatest(limit)
+
     // ---- เขียน ----
     /** เพิ่มโน้ตจากข้อความ (เช่นจากเสียง) คืน id หรือ null ถ้าข้อความว่าง */
     suspend fun add(text: String, folderId: Long? = null, lang: String? = null): Long? {
