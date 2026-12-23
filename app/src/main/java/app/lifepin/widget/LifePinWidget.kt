@@ -50,7 +50,12 @@ import androidx.glance.layout.ContentScale
 import androidx.glance.unit.ColorProvider
 import app.lifepin.settings.AppSettings
 import app.lifepin.settings.ThemeMode
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import app.lifepin.AppGraph
 import app.lifepin.MainActivity
 import app.lifepin.R
@@ -93,19 +98,31 @@ class LifePinWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = AppGraph.repository(context)
-        val items = repo.latest(WIDGET_MAX_ITEMS)
-        val dark = AppSettings(context).theme.first() == ThemeMode.DARK
-        val photos = repo.observePhotos().first()
         val store = AppGraph.attachments(context)
-        // เตรียมรูปพื้นหลังของแต่ละรายการ แล้วเลือกตามจำนวนรายการที่ขนาดนั้นแสดงจริง
-        val backgrounds = items.mapNotNull { item ->
-            (item.cover ?: photos[item.id]?.firstOrNull())
-                ?.let { widgetBackground(store.file(it)) }
-                ?.let { item.id to it }
-        }.toMap()
-        provideContent { WidgetContent(items, backgrounds, dark) }
+        // update/updateAll ไม่รัน provideGlance ใหม่ถ้า Widget ยังทำงานอยู่ (~45 วินาทีหลังอัปเดตครั้งก่อน)
+        // จึงต้องติดตามข้อมูลใน composition เอง ไม่อย่างนั้นรูปที่เพิ่งเพิ่มจะไม่ขึ้นเพราะใช้ข้อมูลชุดเก่า
+        val data = combine(
+            repo.observeLatest(WIDGET_MAX_ITEMS),
+            repo.observePhotos(),
+            AppSettings(context).theme,
+        ) { items, photos, theme ->
+            // เตรียมรูปพื้นหลังของแต่ละรายการ แล้วเลือกตามจำนวนรายการที่ขนาดนั้นแสดงจริง
+            val backgrounds = items.mapNotNull { item ->
+                (item.cover ?: photos[item.id]?.firstOrNull())
+                    ?.let { widgetBackground(store.file(it)) }
+                    ?.let { item.id to it }
+            }.toMap()
+            WidgetData(items, backgrounds, theme == ThemeMode.DARK)
+        }.flowOn(Dispatchers.IO)
+        val initial = data.first()
+        provideContent {
+            val state by data.collectAsState(initial)
+            WidgetContent(state.items, state.backgrounds, state.dark)
+        }
     }
 }
+
+private data class WidgetData(val items: List<ItemEntity>, val backgrounds: Map<Long, Bitmap>, val dark: Boolean)
 
 @Composable
 private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap>, dark: Boolean) {

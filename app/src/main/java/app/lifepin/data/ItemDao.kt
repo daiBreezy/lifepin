@@ -38,6 +38,13 @@ interface ItemDao {
     )
     suspend fun latest(limit: Int): List<ItemEntity>
 
+    /** เหมือน [latest] แต่ส่งค่าใหม่ทุกครั้งที่ข้อมูลเปลี่ยน ให้ Widget ที่กำลังทำงานอยู่ได้ข้อมูลล่าสุด */
+    @Query(
+        "SELECT * FROM item WHERE archived_at IS NULL AND folder_id IS NULL " +
+            "ORDER BY pinned DESC, created_at DESC, id DESC LIMIT :limit",
+    )
+    fun observeLatest(limit: Int): Flow<List<ItemEntity>>
+
     @Query("SELECT * FROM item WHERE archived_at IS NOT NULL ORDER BY archived_at DESC, id DESC")
     fun observeArchived(): Flow<List<ItemEntity>>
 

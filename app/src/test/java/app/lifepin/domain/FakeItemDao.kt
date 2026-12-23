@@ -51,6 +51,13 @@ class FakeItemDao : ItemDao {
             .sortedWith(compareByDescending<ItemEntity> { it.createdAt }.thenByDescending { it.id })
             .take(limit)
 
+    override fun observeLatest(limit: Int): Flow<List<ItemEntity>> =
+        items.map { list ->
+            list.filter { it.archivedAt == null && it.folderId == null }
+                .sortedWith(compareByDescending<ItemEntity> { it.createdAt }.thenByDescending { it.id })
+                .take(limit)
+        }
+
     override fun observeArchived(): Flow<List<ItemEntity>> =
         items.map { list ->
             list.filter { it.archivedAt != null }
