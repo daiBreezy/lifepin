@@ -76,26 +76,22 @@ fun isFlatWidget(widthDp: Float, heightDp: Float): Boolean =
 fun flatPillHeight(widthDp: Float, heightDp: Float): Float = minOf(heightDp, widthDp / 2.12f)
 
 /**
- * HyperOS รายงานขนาดใน options เล็กกว่าช่องจริงราว 13dp ทั้งกว้างและสูง
- * (วัดจากภาพ v0.2.23: 2×2 กว้างจริง 164dp รายงาน ~150, 3×2 จริง 256dp รายงาน ~244)
+ * HyperOS ให้ช่อง Widget สูงกว่าตัว Widget (เผื่อที่ใส่ชื่อด้านล่าง) แต่ความสูงที่รายงานใน options
+ * (OPTION_APPWIDGET_MAX_HEIGHT) เท่ากับความสูงของ Widget ระบบอยู่แล้ว
+ * (วัดจากภาพเทียบนาฬิกา 2×2 ใน v0.2.23 และ v0.2.28 คลาดไม่เกิน 1dp)
+ * การ์ดจึงสูงเท่าที่รายงานตรงๆ ไม่ต้องบวกลบค่าที่เดา และ Launcher อื่นก็ได้เท่าช่องเหมือนเดิม
  */
-const val HYPEROS_REPORT_INSET_DP = 13f
-
-/** ที่ว่างใต้ Widget ที่ HyperOS เผื่อไว้ให้ชื่อ: ช่อง 2 แถวสูง 184dp แต่นาฬิกา 2×2 ของระบบสูง 164dp */
-const val HYPEROS_LABEL_SPACE_DP = 20f
+fun cardHeight(heightDp: Float): Float = heightDp
 
 /**
- * ความสูงของการ์ด (ขนาดที่ไม่ใช่แถบแบน) ให้เท่า Widget ของระบบที่มีจำนวนแถวเท่ากัน
- * HyperOS ให้ช่องสูงกว่าตัว Widget เพื่อเผื่อที่ใส่ชื่อ จึงหักที่ว่างนั้นออกเท่ากันทุกขนาด แล้วจัดกึ่งกลางช่อง
- * (เดิมเดาความสูงจากความกว้าง × แถว/คอลัมน์ ซึ่งผิดกับ 2×2 และ 4×2 เพราะความกว้างที่รายงานไม่ตรง)
- * Launcher อื่นช่องเท่ากับ Widget อยู่แล้ว ใช้ความสูงช่องเต็มเหมือนเดิม
+ * Widget ระบบของ HyperOS ไม่ได้อยู่กึ่งกลางช่องพอดี ที่ว่างด้านล่างมากกว่าด้านบนราว 3dp
+ * (นาฬิกา: บน 27px ล่าง 38px) จึงเผื่อใต้การ์ดเพิ่ม 3dp ก่อนจัดกึ่งกลาง
  */
-fun cardHeight(heightDp: Float, hyperOs: Boolean): Float {
-    if (!hyperOs || heightDp <= 0f) return heightDp
-    // ไม่สูงกว่าช่อง และไม่เตี้ยกว่า 40dp (ถ้าช่องเตี้ยกว่า 40dp ใช้ความสูงช่อง)
-    val target = heightDp + HYPEROS_REPORT_INSET_DP - HYPEROS_LABEL_SPACE_DP
-    return minOf(heightDp, maxOf(target, 40f))
-}
+const val HYPEROS_CARD_LIFT_DP = 3f
+
+/** ความสูงของกล่องที่จัดกึ่งกลางช่อง: การ์ด + ที่เผื่อด้านล่าง (HyperOS เท่านั้น) */
+fun cardSlotHeight(heightDp: Float, hyperOs: Boolean): Float =
+    cardHeight(heightDp) + if (hyperOs) HYPEROS_CARD_LIFT_DP else 0f
 
 /** เครื่อง Xiaomi / Redmi / POCO (HyperOS, MIUI) ซึ่งรายงานขนาด Widget เล็กกว่าที่แสดงจริง */
 fun isHyperOs(manufacturer: String, brand: String): Boolean =
@@ -163,7 +159,8 @@ private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap
     // แบน: Pill สูงตามสัดส่วนมาตรฐาน (กว้าง ÷ 2.6 เท่า Widget นาฬิกาของ Xiaomi) จัดกึ่งกลางในช่อง ไม่เต็มความสูงช่อง
     val pillH = flatPillHeight(realW, realH)
     // การ์ด: สูงเท่า Widget อื่นของ Launcher (HyperOS เผื่อที่ใต้ช่องไว้ให้ชื่อ) จัดกึ่งกลางช่องเหมือนนาฬิกา
-    val cardH = cardHeight(realH, isHyperOs(Build.MANUFACTURER, Build.BRAND))
+    val hyperOs = isHyperOs(Build.MANUFACTURER, Build.BRAND)
+    val cardH = cardHeight(realH)
     var rootModifier = GlanceModifier
         .let { if (mini) it.fillMaxWidth().height(pillH.dp) else it.fillMaxWidth().height(cardH.dp) }
         // แบนเป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
@@ -187,21 +184,23 @@ private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap
     } else {
         // ขนาดอื่น: ข้อความเต็มกว้าง ไมค์ลอยมุมขวาล่างพร้อมเส้นโค้งรับมุม
         Box(GlanceModifier.fillMaxSize().appWidgetBackground(), contentAlignment = Alignment.Center) {
-            Box(modifier = rootModifier) {
-                Box(GlanceModifier.fillMaxSize().padding(12.dp)) {
-                    ItemsList(context, items, count, colors, false, GlanceModifier.fillMaxSize())
-                }
-                Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                    Image(
-                        provider = ImageProvider(R.drawable.widget_corner_arc),
-                        contentDescription = null,
-                        // ความจางอยู่ในไฟล์รูปแล้ว: tint ของ Widget ไม่สนค่าโปร่งใสของสี (เส้นจึงขาวชัดก่อนหน้านี้)
-                        colorFilter = ColorFilter.tint(ColorProvider(colors.text)),
-                        modifier = GlanceModifier.size(54.dp),
-                    )
-                }
-                Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                    MicButton(context, colors, GlanceModifier.size(48.dp))
+            Box(GlanceModifier.fillMaxWidth().height(cardSlotHeight(realH, hyperOs).dp), contentAlignment = Alignment.TopStart) {
+                Box(modifier = rootModifier) {
+                    Box(GlanceModifier.fillMaxSize().padding(12.dp)) {
+                        ItemsList(context, items, count, colors, false, GlanceModifier.fillMaxSize())
+                    }
+                    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                        Image(
+                            provider = ImageProvider(R.drawable.widget_corner_arc),
+                            contentDescription = null,
+                            // ความจางอยู่ในไฟล์รูปแล้ว: tint ของ Widget ไม่สนค่าโปร่งใสของสี (เส้นจึงขาวชัดก่อนหน้านี้)
+                            colorFilter = ColorFilter.tint(ColorProvider(colors.text)),
+                            modifier = GlanceModifier.size(54.dp),
+                        )
+                    }
+                    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                        MicButton(context, colors, GlanceModifier.size(48.dp))
+                    }
                 }
             }
         }
