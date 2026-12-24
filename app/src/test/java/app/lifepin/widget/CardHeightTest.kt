@@ -17,7 +17,8 @@ class CardHeightTest {
 
     @Test fun neverTallerThanCell() {
         assertTrue(cardHeight(171f, hyperOs = true) <= 171f)
-        assertEquals(40f, cardHeight(30f, hyperOs = true), 0.01f)
+        assertEquals(30f, cardHeight(30f, hyperOs = true), 0.01f) // ช่องเตี้ยมาก ใช้ความสูงช่อง
+        assertEquals(40f, cardHeight(45f, hyperOs = true), 0.01f) // ไม่เตี้ยกว่า 40dp
     }
 
     @Test fun otherLaunchersFillCell() = assertEquals(170f, cardHeight(170f, hyperOs = false), 0.01f)

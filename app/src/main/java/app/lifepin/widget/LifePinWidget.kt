@@ -92,7 +92,9 @@ const val HYPEROS_LABEL_SPACE_DP = 20f
  */
 fun cardHeight(heightDp: Float, hyperOs: Boolean): Float {
     if (!hyperOs || heightDp <= 0f) return heightDp
-    return (heightDp + HYPEROS_REPORT_INSET_DP - HYPEROS_LABEL_SPACE_DP).coerceIn(40f, heightDp)
+    // ไม่สูงกว่าช่อง และไม่เตี้ยกว่า 40dp (ถ้าช่องเตี้ยกว่า 40dp ใช้ความสูงช่อง)
+    val target = heightDp + HYPEROS_REPORT_INSET_DP - HYPEROS_LABEL_SPACE_DP
+    return minOf(heightDp, maxOf(target, 40f))
 }
 
 /** เครื่อง Xiaomi / Redmi / POCO (HyperOS, MIUI) ซึ่งรายงานขนาด Widget เล็กกว่าที่แสดงจริง */
