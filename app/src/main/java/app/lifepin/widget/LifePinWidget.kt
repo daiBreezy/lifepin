@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -84,17 +83,11 @@ fun widgetItemCount(widthDp: Float, heightDp: Float): Int = when {
 val ItemIdKey = ActionParameters.Key<Long>("item_id")
 
 class LifePinWidget : GlanceAppWidget() {
-    // กำหนดขนาดตายตัว ระบบจะเลือกแบบที่ใส่พอดีเสมอ (โหมด Exact บาง Launcher หยิบเลย์เอาต์แนวนอนมาแสดง)
-    override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(
-            DpSize(110.dp, 40.dp),
-            DpSize(110.dp, 110.dp),
-            DpSize(250.dp, 40.dp),
-            DpSize(250.dp, 110.dp),
-            DpSize(110.dp, 250.dp),
-            DpSize(250.dp, 250.dp),
-        ),
-    )
+    // Exact: ทุกครั้งที่ผู้ใช้ปรับขนาด ระบบส่งขนาดใหม่ (options) มาให้วาดใหม่ทันที
+    // (Responsive บน Android 12 ขึ้นไป Glance ไม่ส่งขนาดใหม่มาเลย options จึงค้างที่ขนาดตอนวางครั้งแรก
+    // และเพราะเราตัดสินทรงจาก options ทำให้ Widget เป็นทรง 2×1 ตลอดไม่ว่าขยายแค่ไหน)
+    // ทรงและจำนวนรายการตัดสินจากขนาดจริงแนวตั้งใน options ไม่ใช่ LocalSize จึงไม่เพี้ยนเป็นเลย์เอาต์แนวนอน
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = AppGraph.repository(context)
@@ -128,14 +121,14 @@ private data class WidgetData(val items: List<ItemEntity>, val backgrounds: Map<
 private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap>, dark: Boolean) {
     val context = LocalContext.current
     val size = LocalSize.current
-    // โหมด Responsive ให้แค่ "ขนาดที่ประกาศไว้ใกล้สุด" ไม่ใช่ขนาดจริง ซึ่ง Launcher ที่ช่องสูงอย่าง HyperOS
-    // จะได้ 110×110 ทั้งที่จริงเป็นแถบแบน จึงอ่านขนาดจริงจาก options (แนวตั้ง: กว้างต่ำสุด × สูงสูงสุด)
+    // อ่านขนาดจริงแนวตั้งจาก options (กว้างต่ำสุด × สูงสูงสุด) ซึ่งอัปเดตทุกครั้งที่ปรับขนาด (โหมด Exact)
+    // ใช้ค่าเดียวกันทุกเลย์เอาต์ที่ระบบขอ เพื่อไม่ให้บาง Launcher หยิบแบบแนวนอน (แบน) มาแสดง
     val options = LocalAppWidgetOptions.current
     val realW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 }?.toFloat() ?: size.width.value
     val realH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 }?.toFloat() ?: size.height.value
     // แบน = เตี้ยมาก หรือ กว้างกว่าสูงตั้งแต่ ~2.2 เท่าและสูงไม่เกิน 130dp → ทรง Pill แถวเดียว ไมค์อยู่ข้างๆ
     val mini = isFlatWidget(realW, realH)
-    val count = if (mini) 1 else widgetItemCount(size.width.value, size.height.value)
+    val count = if (mini) 1 else widgetItemCount(realW, realH)
     // พื้นหลังใช้รูปของรายการแรกที่มีรูป ในบรรดารายการที่แสดงอยู่จริงเท่านั้น
     val background = items.take(count).firstNotNullOfOrNull { backgrounds[it.id] }
     val colors = WidgetColors.of(dark, onPhoto = background != null)

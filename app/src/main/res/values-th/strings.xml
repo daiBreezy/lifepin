@@ -68,6 +68,11 @@
     <string name="widget_description">Quick Note ล่าสุด พร้อมปุ่มไมค์</string>
     <string name="widget_label_quick">Quick Note</string>
     <string name="widget_preview_sample">ประชุมทีมวันพุธ 10 โมง</string>
+    <string name="widget_description_1">Quick Note ล่าสุด 1 รายการ พร้อมปุ่มไมค์</string>
+    <string name="widget_description_2">Quick Note ล่าสุด 2 รายการ พร้อมปุ่มไมค์</string>
+    <string name="widget_description_3">Quick Note ล่าสุด 3 รายการ พร้อมปุ่มไมค์</string>
+    <string name="widget_preview_sample_2">ซื้อนมกับไข่</string>
+    <string name="widget_preview_sample_3">ส่งรายงานภายในวันศุกร์</string>
     <string name="settings_widget">Widget</string>
     <string name="widget_state_on">ใช้</string>
     <string name="widget_state_off">ไม่ใช้</string>

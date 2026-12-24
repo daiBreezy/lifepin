@@ -71,6 +71,11 @@
     <string name="widget_description">Your latest Quick Note, with a mic button</string>
     <string name="widget_label_quick">Quick Note</string>
     <string name="widget_preview_sample">Call mom on Sunday</string>
+    <string name="widget_description_1">Your latest Quick Note, with a mic button</string>
+    <string name="widget_description_2">Your 2 latest Quick Notes, with a mic button</string>
+    <string name="widget_description_3">Your 3 latest Quick Notes, with a mic button</string>
+    <string name="widget_preview_sample_2">Buy milk and eggs</string>
+    <string name="widget_preview_sample_3">Send the report by Friday</string>
     <string name="settings_widget">Widget</string>
     <string name="widget_state_on">In use</string>
     <string name="widget_state_off">Not in use</string>
