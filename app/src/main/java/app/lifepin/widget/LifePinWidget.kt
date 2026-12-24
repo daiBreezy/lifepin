@@ -44,6 +44,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.glance.appwidget.CheckboxDefaults
 import androidx.glance.layout.ContentScale
 import androidx.glance.unit.ColorProvider
@@ -73,6 +74,32 @@ fun isFlatWidget(widthDp: Float, heightDp: Float): Boolean =
  * (วัดจาก v0.2.10: ได้ 3.15:1) จึงใช้ตัวหาร 2.12 กับความกว้างที่รายงาน เพื่อให้ได้ ~2.56:1 บนหน้าจอ แต่ไม่เกินความสูงช่อง
  */
 fun flatPillHeight(widthDp: Float, heightDp: Float): Float = minOf(heightDp, widthDp / 2.12f)
+
+/** ความกว้างจริงบนจอของ HyperOS ÷ ความกว้างที่รายงานใน options (วัดจากภาพ: 2.56 ÷ 2.12) */
+const val HYPEROS_WIDTH_SCALE = 2.56f / 2.12f
+
+/**
+ * ความสูงของการ์ด (ขนาดที่ไม่ใช่แถบแบน) ให้เท่า Widget อื่นบน Launcher ที่ช่องสูงกว่า Widget จริง
+ * อย่าง HyperOS ซึ่งเผื่อที่ใต้ช่องไว้ให้ชื่อ Widget (นาฬิกา 2×2 ของระบบเป็นสี่เหลี่ยมจัตุรัส ส่วนช่องสูงกว่า ~12%)
+ * Widget ของระบบใช้ช่องจัตุรัส: สูง = กว้างจริง × (แถว ÷ คอลัมน์) โดยดูแถว:คอลัมน์จากสัดส่วนช่อง
+ * ไม่เกินความสูงช่อง (ซึ่ง HyperOS ก็รายงานเล็กกว่าจริงด้วยสัดส่วนเดียวกัน)
+ */
+fun cardHeight(widthDp: Float, heightDp: Float, hyperOs: Boolean): Float {
+    // Launcher อื่น (Pixel, Samsung ฯลฯ) ช่องเท่ากับ Widget อยู่แล้ว ใช้ความสูงช่องเต็มเหมือนเดิม
+    if (!hyperOs || widthDp <= 0f || heightDp <= 0f) return heightDp
+    val scale = HYPEROS_WIDTH_SCALE
+    val ratio = heightDp / widthDp
+    val rowsPerCol = when {
+        ratio < 0.8f -> 0.5f
+        ratio > 1.8f -> 2f
+        else -> 1f
+    }
+    return minOf(heightDp * scale, widthDp * scale * rowsPerCol)
+}
+
+/** เครื่อง Xiaomi / Redmi / POCO (HyperOS, MIUI) ซึ่งรายงานขนาด Widget เล็กกว่าที่แสดงจริง */
+fun isHyperOs(manufacturer: String, brand: String): Boolean =
+    listOf(manufacturer, brand).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
 
 fun widgetItemCount(widthDp: Float, heightDp: Float): Int = when {
     heightDp >= 200f -> 3
@@ -135,8 +162,10 @@ private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap
 
     // แบน: Pill สูงตามสัดส่วนมาตรฐาน (กว้าง ÷ 2.6 เท่า Widget นาฬิกาของ Xiaomi) จัดกึ่งกลางในช่อง ไม่เต็มความสูงช่อง
     val pillH = flatPillHeight(realW, realH)
+    // การ์ด: สูงเท่า Widget อื่นของ Launcher (HyperOS เผื่อที่ใต้ช่องไว้ให้ชื่อ) จัดกึ่งกลางช่องเหมือนนาฬิกา
+    val cardH = cardHeight(realW, realH, isHyperOs(Build.MANUFACTURER, Build.BRAND))
     var rootModifier = GlanceModifier
-        .let { if (mini) it.fillMaxWidth().height(pillH.dp) else it.fillMaxSize().appWidgetBackground() }
+        .let { if (mini) it.fillMaxWidth().height(pillH.dp) else it.fillMaxWidth().height(cardH.dp) }
         // แบนเป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
         .cornerRadius(if (mini) (pillH / 2f).dp else 24.dp)
         .clickable(actionStartActivity(quickIntent(context)))
@@ -157,20 +186,23 @@ private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap
         }
     } else {
         // ขนาดอื่น: ข้อความเต็มกว้าง ไมค์ลอยมุมขวาล่างพร้อมเส้นโค้งรับมุม
-        Box(modifier = rootModifier) {
-            Box(GlanceModifier.fillMaxSize().padding(12.dp)) {
-                ItemsList(context, items, count, colors, false, GlanceModifier.fillMaxSize())
-            }
-            Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                Image(
-                    provider = ImageProvider(R.drawable.widget_corner_arc),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(ColorProvider(colors.line)),
-                    modifier = GlanceModifier.size(54.dp),
-                )
-            }
-            Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                MicButton(context, colors, GlanceModifier.size(48.dp))
+        Box(GlanceModifier.fillMaxSize().appWidgetBackground(), contentAlignment = Alignment.Center) {
+            Box(modifier = rootModifier) {
+                Box(GlanceModifier.fillMaxSize().padding(12.dp)) {
+                    ItemsList(context, items, count, colors, false, GlanceModifier.fillMaxSize())
+                }
+                Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                    Image(
+                        provider = ImageProvider(R.drawable.widget_corner_arc),
+                        contentDescription = null,
+                        // ความจางอยู่ในไฟล์รูปแล้ว: tint ของ Widget ไม่สนค่าโปร่งใสของสี (เส้นจึงขาวชัดก่อนหน้านี้)
+                        colorFilter = ColorFilter.tint(ColorProvider(colors.text)),
+                        modifier = GlanceModifier.size(54.dp),
+                    )
+                }
+                Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                    MicButton(context, colors, GlanceModifier.size(48.dp))
+                }
             }
         }
     }
@@ -262,9 +294,10 @@ private fun MicButton(context: Context, colors: WidgetColors, modifier: GlanceMo
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            provider = ImageProvider(R.drawable.ic_mic),
+            provider = ImageProvider(R.drawable.widget_mic),
             contentDescription = context.getString(R.string.widget_mic_description),
-            colorFilter = ColorFilter.tint(ColorProvider(colors.text.copy(alpha = 0.45f))),
+            // ความจางอยู่ในไฟล์รูป (widget_mic) เพราะ tint ไม่สนค่าโปร่งใสของสี
+            colorFilter = ColorFilter.tint(ColorProvider(colors.text)),
             modifier = GlanceModifier.size(24.dp),
         )
     }

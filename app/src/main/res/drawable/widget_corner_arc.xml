@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- เส้นโค้งรับมุมขวาล่างของ Widget (วางชิดมุม ขนาด 54dp) ย้อมสีตามธีมด้วย tint -->
+<!-- เส้นโค้งรับมุมขวาล่างของ Widget (วางชิดมุม ขนาด 54dp) จางในตัว (strokeAlpha) แล้วย้อมสีทึบตามธีมด้วย tint -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="54dp"
     android:height="54dp"
@@ -8,5 +8,6 @@
     <path
         android:pathData="M54,0.5H32.5A32,32 0 0 0 0.5,32.5V54"
         android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.14"
         android:strokeWidth="1" />
 </vector>
