@@ -24,7 +24,7 @@
         android:layout_height="match_parent"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="10dp"
-        android:background="#24FFFFFF"
+        android:background="#17FFFFFF"
         android:importantForAccessibility="no" />
 
     <ImageView
@@ -32,6 +32,6 @@
         android:layout_height="match_parent"
         android:contentDescription="@string/widget_mic_description"
         android:padding="16dp"
-        android:src="@drawable/ic_mic"
-        android:tint="#73D4D6DA" />
+        android:src="@drawable/widget_mic"
+        android:tint="#FFD4D6DA" />
 </LinearLayout>

@@ -31,6 +31,6 @@
         android:layout_gravity="bottom|end"
         android:contentDescription="@string/widget_mic_description"
         android:padding="12dp"
-        android:src="@drawable/ic_mic"
-        android:tint="#73D4D6DA" />
+        android:src="@drawable/widget_mic"
+        android:tint="#FFD4D6DA" />
 </FrameLayout>
