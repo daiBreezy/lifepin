@@ -75,26 +75,26 @@ fun isFlatWidget(widthDp: Float, heightDp: Float): Boolean =
  */
 fun flatPillHeight(widthDp: Float, heightDp: Float): Float = minOf(heightDp, widthDp / 2.12f)
 
-/** ความกว้างจริงบนจอของ HyperOS ÷ ความกว้างที่รายงานใน options (วัดจากภาพ: 2.56 ÷ 2.12) */
-const val HYPEROS_WIDTH_SCALE = 2.56f / 2.12f
+/**
+ * HyperOS รายงานขนาดใน options เล็กกว่าช่องจริงราว 13dp ทั้งกว้างและสูง
+ * (วัดจากภาพ v0.2.23: 2×2 กว้างจริง 164dp รายงาน ~150, 3×2 จริง 256dp รายงาน ~244)
+ */
+const val HYPEROS_REPORT_INSET_DP = 13f
+
+/** ที่ว่างใต้ Widget ที่ HyperOS เผื่อไว้ให้ชื่อ: ช่อง 2 แถวสูง 184dp แต่นาฬิกา 2×2 ของระบบสูง 164dp */
+const val HYPEROS_LABEL_SPACE_DP = 20f
 
 /**
- * ความสูงของการ์ด (ขนาดที่ไม่ใช่แถบแบน) ให้เท่า Widget อื่นบน Launcher ที่ช่องสูงกว่า Widget จริง
- * อย่าง HyperOS ซึ่งเผื่อที่ใต้ช่องไว้ให้ชื่อ Widget (นาฬิกา 2×2 ของระบบเป็นสี่เหลี่ยมจัตุรัส ส่วนช่องสูงกว่า ~12%)
- * Widget ของระบบใช้ช่องจัตุรัส: สูง = กว้างจริง × (แถว ÷ คอลัมน์) โดยดูแถว:คอลัมน์จากสัดส่วนช่อง
- * ไม่เกินความสูงช่อง (ซึ่ง HyperOS ก็รายงานเล็กกว่าจริงด้วยสัดส่วนเดียวกัน)
+ * ความสูงของการ์ด (ขนาดที่ไม่ใช่แถบแบน) ให้เท่า Widget ของระบบที่มีจำนวนแถวเท่ากัน
+ * HyperOS ให้ช่องสูงกว่าตัว Widget เพื่อเผื่อที่ใส่ชื่อ จึงหักที่ว่างนั้นออกเท่ากันทุกขนาด แล้วจัดกึ่งกลางช่อง
+ * (เดิมเดาความสูงจากความกว้าง × แถว/คอลัมน์ ซึ่งผิดกับ 2×2 และ 4×2 เพราะความกว้างที่รายงานไม่ตรง)
+ * Launcher อื่นช่องเท่ากับ Widget อยู่แล้ว ใช้ความสูงช่องเต็มเหมือนเดิม
  */
-fun cardHeight(widthDp: Float, heightDp: Float, hyperOs: Boolean): Float {
-    // Launcher อื่น (Pixel, Samsung ฯลฯ) ช่องเท่ากับ Widget อยู่แล้ว ใช้ความสูงช่องเต็มเหมือนเดิม
-    if (!hyperOs || widthDp <= 0f || heightDp <= 0f) return heightDp
-    val scale = HYPEROS_WIDTH_SCALE
-    val ratio = heightDp / widthDp
-    val rowsPerCol = when {
-        ratio < 0.8f -> 0.5f
-        ratio > 1.8f -> 2f
-        else -> 1f
-    }
-    return minOf(heightDp * scale, widthDp * scale * rowsPerCol)
+fun cardHeight(heightDp: Float, hyperOs: Boolean): Float {
+    if (!hyperOs || heightDp <= 0f) return heightDp
+    // ไม่สูงกว่าช่อง และไม่เตี้ยกว่า 40dp (ถ้าช่องเตี้ยกว่า 40dp ใช้ความสูงช่อง)
+    val target = heightDp + HYPEROS_REPORT_INSET_DP - HYPEROS_LABEL_SPACE_DP
+    return minOf(heightDp, maxOf(target, 40f))
 }
 
 /** เครื่อง Xiaomi / Redmi / POCO (HyperOS, MIUI) ซึ่งรายงานขนาด Widget เล็กกว่าที่แสดงจริง */
@@ -163,7 +163,7 @@ private fun WidgetContent(items: List<ItemEntity>, backgrounds: Map<Long, Bitmap
     // แบน: Pill สูงตามสัดส่วนมาตรฐาน (กว้าง ÷ 2.6 เท่า Widget นาฬิกาของ Xiaomi) จัดกึ่งกลางในช่อง ไม่เต็มความสูงช่อง
     val pillH = flatPillHeight(realW, realH)
     // การ์ด: สูงเท่า Widget อื่นของ Launcher (HyperOS เผื่อที่ใต้ช่องไว้ให้ชื่อ) จัดกึ่งกลางช่องเหมือนนาฬิกา
-    val cardH = cardHeight(realW, realH, isHyperOs(Build.MANUFACTURER, Build.BRAND))
+    val cardH = cardHeight(realH, isHyperOs(Build.MANUFACTURER, Build.BRAND))
     var rootModifier = GlanceModifier
         .let { if (mini) it.fillMaxWidth().height(pillH.dp) else it.fillMaxWidth().height(cardH.dp) }
         // แบนเป็นทรง Pill (มุมโค้งเต็มครึ่งความสูง) ขนาดอื่นมุม 24dp
