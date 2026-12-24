@@ -124,6 +124,7 @@ import app.lifepin.ui.components.SwipeItemRow
 import app.lifepin.ui.components.TitleBar
 import app.lifepin.ui.components.dueLabel
 import app.lifepin.ui.theme.LifePinTheme
+import app.lifepin.widget.LIFEPIN_WIDGET_RECEIVERS
 import app.lifepin.widget.LifePinWidgetReceiver
 import app.lifepin.voice.VoiceLanguage
 import app.lifepin.voice.VoiceMessage
@@ -696,7 +697,8 @@ private fun WidgetRows() {
     val context = LocalContext.current
     val manager = remember { AppWidgetManager.getInstance(context) }
     val component = remember { ComponentName(context, LifePinWidgetReceiver::class.java) }
-    fun inUse() = manager.getAppWidgetIds(component).isNotEmpty()
+    // Widget มีหลายขนาด (receiver แยกกัน) ถือว่าใช้อยู่ถ้ามีขนาดใดก็ได้บนหน้าจอหลัก
+    fun inUse() = LIFEPIN_WIDGET_RECEIVERS.any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
     var used by remember { mutableStateOf(inUse()) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { used = inUse() }
     var hint by remember { mutableStateOf(false) }
