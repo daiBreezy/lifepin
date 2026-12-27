@@ -294,6 +294,8 @@ class MainViewModel(
 
     fun discardCamera(uri: Uri) = store.discardCamera(uri)
 
+    fun newCameraTarget(): Pair<java.io.File, Uri> = store.newCameraTarget()
+
     /** ไฟล์ที่เพิ่งแนบ รอให้หน้าแก้ไขใส่เป็นบรรทัดในโน้ต (ต้องจำชื่อเดิมไว้) */
     val pendingFiles = MutableStateFlow<Map<String, FileRef>>(emptyMap())
 

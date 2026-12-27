@@ -56,6 +56,7 @@ import app.lifepin.ui.components.FloodAnchor
 import app.lifepin.ui.components.LocalFloodAnchor
 import app.lifepin.ui.components.LocalThemeReveal
 import app.lifepin.ui.components.RecordingBackground
+import app.lifepin.ui.components.SignCamera
 import app.lifepin.ui.components.SignScanSheet
 import app.lifepin.ui.components.ThemeRevealHost
 import app.lifepin.voice.VoiceState
@@ -143,23 +144,17 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && photoTarget >= 0) viewModel.attachFile(photoTarget, uri)
     }
-    // ถ่ายรูปป้ายที่จอดรถ: กล้องเปิดทันที ถ้าอยากใช้รูปเก่าเลือกได้จากแผ่นผลลัพธ์
-    var signUri by remember { mutableStateOf<Uri?>(null) }
-    val signCameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val uri = signUri
-        signUri = null
-        if (uri != null) {
-            if (ok) viewModel.scanSign(uri, fromCamera = true) else viewModel.discardCamera(uri)
-        }
-    }
+    // ถ่ายรูปป้ายที่จอดรถ: หน้ากล้องในแอป มีปุ่มเลือกรูปจากเครื่องอยู่ในหน้าเดียวกัน
+    var signCameraOpen by remember { mutableStateOf(false) }
     val signGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.scanSign(uri, fromCamera = false)
+        if (uri != null) {
+            signCameraOpen = false
+            viewModel.scanSign(uri, fromCamera = false)
+        }
     }
     val openSignCamera = {
         speech.cancel()
-        val uri = viewModel.newCameraUri()
-        signUri = uri
-        signCameraLauncher.launch(uri)
+        signCameraOpen = true
     }
     val signScan by viewModel.signScan.collectAsStateWithLifecycle()
 
@@ -220,14 +215,14 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                             voiceMessage = voiceMessage,
                             micDenied = !hasMic && denied,
                             partial = partial,
-                            onMicPress = {
-                                if (hasMic) {
-                                    speech.start(VoiceRequest(voiceLanguage, holdToTalk = true))
-                                } else {
-                                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            // แตะครั้งเดียวเริ่มอัด เงียบสักพักแล้วหยุดและบันทึกเอง แตะอีกครั้งเพื่อจบทันที
+                            onMicTap = {
+                                when {
+                                    !hasMic -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    voiceState is VoiceState.Starting || voiceState is VoiceState.Listening -> speech.stop()
+                                    else -> speech.start(VoiceRequest(voiceLanguage, holdToTalk = false))
                                 }
                             },
-                            onMicRelease = { speech.stop() },
                             onOpenSettings = {
                                 context.startActivity(
                                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -256,12 +251,24 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                 }
             }
         }
-        signScan?.let { scan ->
-            SignScanSheet(
-                scan = scan,
+        if (signCameraOpen) {
+            SignCamera(
+                newTarget = { viewModel.newCameraTarget() },
+                onCaptured = { uri ->
+                    signCameraOpen = false
+                    viewModel.scanSign(uri, fromCamera = true)
+                },
                 onPickPhoto = {
                     signGalleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
+                onClose = { signCameraOpen = false },
+            )
+        }
+        val scanning = signScan
+        if (scanning != null && !signCameraOpen) {
+            SignScanSheet(
+                scan = scanning,
+                onPickPhoto = { signCameraOpen = true },
                 onDismiss = { viewModel.cancelSignScan() },
                 onSave = { viewModel.saveSignScan(it) },
             )

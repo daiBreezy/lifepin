@@ -13,7 +13,7 @@
     <string name="empty_folder">ยังไม่มีโน้ต</string>
     <string name="empty_archive">ยังไม่มีรายการที่เก็บไว้</string>
     <string name="quick_title">Quick Note</string>
-    <string name="quick_empty">กดค้างที่ไมค์แล้วพูด</string>
+    <string name="quick_empty">แตะไมค์แล้วพูด</string>
     <string name="widget_title">Widget</string>
     <string name="widget_body">วาง LifePin ไว้บนหน้าจอหลัก แตะไมค์เพื่อบันทึก Quick Note ได้ทันที</string>
     <string name="widget_add">เพิ่ม Widget</string>
@@ -59,7 +59,7 @@
     <string name="voice_no_permission">ต้องอนุญาตไมค์ก่อนจึงจะอัดเสียงได้</string>
     <string name="voice_unavailable">เครื่องนี้ไม่มีบริการรู้จำเสียง</string>
     <string name="voice_generic_error">อัดเสียงไม่สำเร็จ ลองใหม่อีกครั้ง</string>
-    <string name="mic_note_description">กดค้างเพื่อพูดบันทึก Quick Note</string>
+    <string name="mic_note_description">แตะเพื่อพูดบันทึก Quick Note</string>
     <string name="open_settings">เปิดการตั้งค่า</string>
     <string name="onboarding_title">อนุญาตการใช้ไมค์</string>
     <string name="onboarding_body">LifePin แปลงเสียงของคุณเป็นโน้ตโดยไม่เก็บไฟล์เสียง เก็บเฉพาะข้อความ อนุญาตไมค์ตอนนี้เพื่อให้อัดจาก Widget ได้ทันที</string>
@@ -234,11 +234,15 @@
     <string name="sign_scan_failed">อ่านตัวอักษรในรูปนี้ไม่ได้</string>
     <string name="sign_scan_raw">ข้อความบนป้าย</string>
     <string name="sign_scan_use_raw">ใช้ข้อความทั้งหมด</string>
-    <string name="sign_scan_pick">เลือกรูปอื่น</string>
+    <string name="sign_scan_pick">ถ่ายใหม่หรือเลือกรูปอื่น</string>
     <string name="action_save">บันทึก</string>
     <string name="parking_floor">จอดรถชั้น %1$s</string>
     <string name="parking_floor_zone">จอดรถชั้น %1$s โซน %2$s</string>
     <string name="parking_zone">จอดรถโซน %1$s</string>
     <string name="parking_roof">จอดรถชั้นดาดฟ้า</string>
     <string name="parking_roof_zone">จอดรถชั้นดาดฟ้า โซน %1$s</string>
+    <string name="sign_camera_hint">ถ่ายให้เห็นป้ายชั้นชัดๆ</string>
+    <string name="sign_camera_no_permission">ยังไม่ได้อนุญาตให้ใช้กล้อง เลือกรูปจากเครื่องแทนได้</string>
+    <string name="sign_camera_shutter">ถ่ายรูป</string>
+    <string name="sign_camera_gallery">เลือกรูปจากเครื่อง</string>
 </resources>

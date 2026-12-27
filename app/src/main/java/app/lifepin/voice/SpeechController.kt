@@ -3,6 +3,8 @@ package app.lifepin.voice
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -28,6 +30,23 @@ class SpeechController(
     val partial: StateFlow<String> = _partial
 
     private var recognizer: SpeechRecognizer? = null
+    private val handler = Handler(Looper.getMainLooper())
+
+    // โหมดแตะ: ตัวรู้จำเสียงบางเครื่องไม่สนค่าความเงียบใน Intent จึงจับเวลาเองจากข้อความระหว่างพูด
+    private val silenceStop = Runnable {
+        if (_state.value is VoiceState.Listening) {
+            _state.value = VoiceState.Processing
+            recognizer?.stopListening()
+        }
+    }
+
+    private fun armSilence() {
+        if (current?.holdToTalk != false) return
+        handler.removeCallbacks(silenceStop)
+        handler.postDelayed(silenceStop, TAP_SILENCE_MS)
+    }
+
+    private fun disarmSilence() = handler.removeCallbacks(silenceStop)
     private var current: VoiceRequest? = null
 
     fun clearMessage() {
@@ -53,8 +72,9 @@ class SpeechController(
         return true
     }
 
-    /** ผู้ใช้ปล่อยปุ่ม (โหมดกดค้าง) */
+    /** ผู้ใช้ปล่อยปุ่ม (โหมดกดค้าง) หรือแตะไมค์อีกครั้งระหว่างอัด (โหมดแตะ) */
     fun stop() {
+        disarmSilence()
         when (_state.value) {
             is VoiceState.Starting -> {
                 // ปล่อยก่อนเริ่มฟังจริง ถือว่ายกเลิก
@@ -71,6 +91,7 @@ class SpeechController(
 
     /** เลิกอัดโดยไม่บันทึก (เช่น ผู้ใช้กดถ่ายรูปป้ายแทนการพูด) */
     fun cancel() {
+        disarmSilence()
         if (_state.value == VoiceState.Idle) return
         current = null
         recognizer?.cancel()
@@ -79,6 +100,7 @@ class SpeechController(
     }
 
     fun destroy() {
+        disarmSilence()
         recognizer?.destroy()
         recognizer = null
         _state.value = VoiceState.Idle
@@ -93,7 +115,7 @@ class SpeechController(
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
             // โหมดแตะ: จบเองเมื่อเงียบสักพัก / โหมดกดค้าง: รอผู้ใช้ปล่อย จึงให้เงียบนานได้
-            val silence = if (request.holdToTalk) 5_000L else 1_500L
+            val silence = if (request.holdToTalk) 5_000L else TAP_SILENCE_MS
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silence)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silence)
         }
@@ -105,6 +127,7 @@ class SpeechController(
         }
 
         override fun onResults(results: Bundle?) {
+            disarmSilence()
             val req = current
             val text = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -120,6 +143,7 @@ class SpeechController(
         }
 
         override fun onError(error: Int) {
+            disarmSilence()
             _partial.value = ""
             _state.value = VoiceState.Idle
             _message.value = voiceMessageForError(error)
@@ -128,10 +152,13 @@ class SpeechController(
         override fun onBeginningOfSpeech() = Unit
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onEndOfSpeech() = Unit
+        override fun onEndOfSpeech() = armSilence()
         override fun onPartialResults(partialResults: Bundle?) {
             val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-            if (!text.isNullOrBlank()) _partial.value = text
+            if (!text.isNullOrBlank()) {
+                _partial.value = text
+                armSilence()
+            }
         }
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }

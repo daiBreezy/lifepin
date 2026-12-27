@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -529,8 +530,7 @@ fun QuickScreen(
     voiceMessage: VoiceMessage?,
     micDenied: Boolean,
     partial: String,
-    onMicPress: () -> Unit,
-    onMicRelease: () -> Unit,
+    onMicTap: () -> Unit,
     onOpenSettings: () -> Unit,
     onScanSign: () -> Unit,
 ) {
@@ -642,6 +642,7 @@ fun QuickScreen(
                 TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.open_settings)) }
             }
             val micDescription = stringResource(R.string.mic_note_description)
+            val micTap by rememberUpdatedState(onMicTap)
             val scanDescription = stringResource(R.string.sign_scan_button)
             Row(verticalAlignment = Alignment.CenterVertically) {
             // ถ่ายรูปป้ายที่จอดรถแทนการพูด กดได้ทั้งก่อนอัดและระหว่างอัด (ระหว่างอัดจะเลิกอัดแล้วเปิดกล้อง)
@@ -667,13 +668,7 @@ fun QuickScreen(
                         anchor.buttonRadius = b.width / 2f
                     }
                     .semantics { role = Role.Button; contentDescription = micDescription }
-                    .pointerInput(Unit) {
-                        detectTapGestures(onPress = {
-                            onMicPress()
-                            tryAwaitRelease()
-                            onMicRelease()
-                        })
-                    },
+                    .pointerInput(Unit) { detectTapGestures(onTap = { micTap() }) },
             )
             }
         }
