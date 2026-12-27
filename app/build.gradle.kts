@@ -94,6 +94,9 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.datastore.preferences)
 
+    // อ่านตัวอักษรบนป้ายที่จอดรถในเครื่อง (โมเดลติดมากับแอป ไม่ต้องใช้เน็ต)
+    implementation(libs.mlkit.text.recognition)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

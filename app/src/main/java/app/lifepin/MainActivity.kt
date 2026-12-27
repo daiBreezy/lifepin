@@ -8,6 +8,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.lifepin.scan.SignReader
 import app.lifepin.settings.AppSettings
 import androidx.compose.foundation.isSystemInDarkTheme
 import app.lifepin.settings.ThemeMode
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
             AppGraph.repository(applicationContext),
             AppSettings(applicationContext),
             AppGraph.attachments(applicationContext),
+            SignReader(applicationContext),
         )
     }
 
