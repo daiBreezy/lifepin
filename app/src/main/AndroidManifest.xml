@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- หน้ากล้องในแอปสำหรับถ่ายป้ายที่จอดรถ ไม่บังคับว่าเครื่องต้องมีกล้อง -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- Android 11+ ต้องประกาศเพื่อให้เห็นตัวรู้จำเสียงของระบบ -->
     <queries>

@@ -14,7 +14,10 @@ enum class VoiceLanguage(val code: String, val tag: String) {
     }
 }
 
-/** [holdToTalk] true = กดค้างในแอป (ผู้ใช้ปล่อยเพื่อจบ), false = แตะ (จบเองเมื่อเงียบ) */
+/** โหมดแตะ: เงียบนานเท่านี้หลังพูดแล้วถือว่าพูดจบ หยุดอัดและบันทึกเอง (ปรับตรงนี้ที่เดียว) */
+const val TAP_SILENCE_MS = 2_000L
+
+/** [holdToTalk] true = กดค้าง (ผู้ใช้ปล่อยเพื่อจบ), false = แตะครั้งเดียว (จบเองเมื่อเงียบ [TAP_SILENCE_MS]) */
 data class VoiceRequest(
     val language: VoiceLanguage,
     val holdToTalk: Boolean,

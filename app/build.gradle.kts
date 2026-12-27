@@ -97,6 +97,11 @@ dependencies {
     // อ่านตัวอักษรบนป้ายที่จอดรถในเครื่อง (โมเดลติดมากับแอป ไม่ต้องใช้เน็ต)
     implementation(libs.mlkit.text.recognition)
 
+    // หน้ากล้องในแอป (ถ่ายป้าย + ปุ่มเลือกรูปจากเครื่องในหน้าเดียว)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

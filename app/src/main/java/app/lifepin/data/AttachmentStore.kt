@@ -28,9 +28,12 @@ class AttachmentStore(context: Context) {
     }
 
     /** ไฟล์ชั่วคราวสำหรับกล้อง คืน Uri ที่ส่งให้กล้องเขียนได้ */
-    fun newCameraUri(): Uri {
+    fun newCameraUri(): Uri = newCameraTarget().second
+
+    /** ไฟล์ชั่วคราวสำหรับกล้องในแอป คืนทั้งไฟล์ (ให้ CameraX เขียน) และ Uri ของไฟล์นั้น */
+    fun newCameraTarget(): Pair<File, Uri> {
         val f = File(cameraDir, "${UUID.randomUUID()}.jpg")
-        return FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", f)
+        return f to FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", f)
     }
 
     /** นำรูปจาก [source] (แกลเลอรีหรือกล้อง) มาย่อและเก็บ คืนชื่อไฟล์ หรือ null ถ้าอ่านรูปไม่ได้ */

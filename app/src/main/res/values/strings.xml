@@ -13,7 +13,7 @@
     <string name="empty_folder">No notes yet</string>
     <string name="empty_archive">Nothing archived</string>
     <string name="quick_title">Quick Note</string>
-    <string name="quick_empty">Hold the mic and speak</string>
+    <string name="quick_empty">Tap the mic and speak</string>
     <string name="widget_title">Widget</string>
     <string name="widget_body">Put LifePin on your home screen. Tap its mic to record a quick note instantly</string>
     <string name="widget_add">Add widget</string>
@@ -62,7 +62,7 @@
     <string name="voice_no_permission">Microphone permission is needed to record</string>
     <string name="voice_unavailable">This device has no speech recognition service</string>
     <string name="voice_generic_error">Couldn\'t record. Try again</string>
-    <string name="mic_note_description">Hold to record a quick note</string>
+    <string name="mic_note_description">Tap to record a quick note</string>
     <string name="open_settings">Open settings</string>
     <string name="onboarding_title">Allow the microphone</string>
     <string name="onboarding_body">LifePin turns your voice into notes. Audio is never saved, only the text. Allow the microphone now so recording from the widget works instantly</string>
@@ -239,11 +239,15 @@
     <string name="sign_scan_failed">Couldn\'t read any text in this photo.</string>
     <string name="sign_scan_raw">Text on the sign</string>
     <string name="sign_scan_use_raw">Use all of it</string>
-    <string name="sign_scan_pick">Choose another photo</string>
+    <string name="sign_scan_pick">Retake or choose another photo</string>
     <string name="action_save">Save</string>
     <string name="parking_floor">Parked at level %1$s</string>
     <string name="parking_floor_zone">Parked at level %1$s, zone %2$s</string>
     <string name="parking_zone">Parked in zone %1$s</string>
     <string name="parking_roof">Parked on the roof</string>
     <string name="parking_roof_zone">Parked on the roof, zone %1$s</string>
+    <string name="sign_camera_hint">Get the level sign in the frame</string>
+    <string name="sign_camera_no_permission">Camera access is off. You can still choose a photo from your phone.</string>
+    <string name="sign_camera_shutter">Take photo</string>
+    <string name="sign_camera_gallery">Choose a photo from your phone</string>
 </resources>
