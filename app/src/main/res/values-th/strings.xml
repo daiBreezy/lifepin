@@ -226,4 +226,19 @@
     <string name="toast_saved">บันทึกแล้ว</string>
     <string name="action_close">ปิด</string>
     <string name="widget_remove_hint">Android ไม่ให้แอปลบ Widget เอง กดค้างที่ Widget LifePin บนหน้าจอหลัก แล้วเลือกลบ</string>
+    <string name="sign_scan_button">ถ่ายรูปป้ายที่จอดรถ</string>
+    <string name="sign_scan_title">ป้ายที่จอดรถ</string>
+    <string name="sign_scan_reading">กำลังอ่านป้าย…</string>
+    <string name="sign_scan_hint">จอดรถไว้ที่ไหน</string>
+    <string name="sign_scan_none">หาเลขชั้นบนป้ายไม่เจอ พิมพ์เองหรือใช้ข้อความด้านล่างได้</string>
+    <string name="sign_scan_failed">อ่านตัวอักษรในรูปนี้ไม่ได้</string>
+    <string name="sign_scan_raw">ข้อความบนป้าย</string>
+    <string name="sign_scan_use_raw">ใช้ข้อความทั้งหมด</string>
+    <string name="sign_scan_pick">เลือกรูปอื่น</string>
+    <string name="action_save">บันทึก</string>
+    <string name="parking_floor">จอดรถชั้น %1$s</string>
+    <string name="parking_floor_zone">จอดรถชั้น %1$s โซน %2$s</string>
+    <string name="parking_zone">จอดรถโซน %1$s</string>
+    <string name="parking_roof">จอดรถชั้นดาดฟ้า</string>
+    <string name="parking_roof_zone">จอดรถชั้นดาดฟ้า โซน %1$s</string>
 </resources>

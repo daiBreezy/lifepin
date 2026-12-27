@@ -532,6 +532,7 @@ fun QuickScreen(
     onMicPress: () -> Unit,
     onMicRelease: () -> Unit,
     onOpenSettings: () -> Unit,
+    onScanSign: () -> Unit,
 ) {
     val items by vm.quickNotes.collectAsStateWithLifecycle()
     val cardView by vm.cardView.collectAsStateWithLifecycle()
@@ -641,6 +642,21 @@ fun QuickScreen(
                 TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.open_settings)) }
             }
             val micDescription = stringResource(R.string.mic_note_description)
+            val scanDescription = stringResource(R.string.sign_scan_button)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+            // ถ่ายรูปป้ายที่จอดรถแทนการพูด กดได้ทั้งก่อนอัดและระหว่างอัด (ระหว่างอัดจะเลิกอัดแล้วเปิดกล้อง)
+            Box(
+                Modifier
+                    .padding(end = 14.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(c.cardAlt)
+                    .clickable(role = Role.Button, onClick = onScanSign)
+                    .semantics { contentDescription = scanDescription },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(LpIcons.Camera, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+            }
             MicButton(
                 recording = recording,
                 size = micSize,
@@ -659,6 +675,7 @@ fun QuickScreen(
                         })
                     },
             )
+            }
         }
     }
 }

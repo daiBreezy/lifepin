@@ -69,6 +69,15 @@ class SpeechController(
         }
     }
 
+    /** เลิกอัดโดยไม่บันทึก (เช่น ผู้ใช้กดถ่ายรูปป้ายแทนการพูด) */
+    fun cancel() {
+        if (_state.value == VoiceState.Idle) return
+        current = null
+        recognizer?.cancel()
+        _partial.value = ""
+        _state.value = VoiceState.Idle
+    }
+
     fun destroy() {
         recognizer?.destroy()
         recognizer = null

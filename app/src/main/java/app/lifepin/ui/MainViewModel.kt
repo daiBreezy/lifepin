@@ -12,6 +12,9 @@ import app.lifepin.data.FolderWithCount
 import app.lifepin.data.ItemEntity
 import app.lifepin.domain.FileRef
 import app.lifepin.domain.ItemRepository
+import app.lifepin.domain.ParkingSign
+import app.lifepin.domain.ParkingSpot
+import app.lifepin.scan.SignReader
 import app.lifepin.settings.AppSettings
 import app.lifepin.settings.ThemeMode
 import app.lifepin.voice.VoiceLanguage
@@ -33,6 +36,18 @@ sealed interface Route {
     data class Note(val id: Long, val from: Route) : Route
 }
 
+/**
+ * รูปป้ายที่จอดรถที่กำลังอ่าน [reading] = ยังอ่านไม่เสร็จ [spot] = ชั้น/โซนที่แยกได้ [raw] = ข้อความทั้งหมดที่อ่านได้
+ * [fromCamera] = รูปอยู่ในไฟล์ชั่วคราวของกล้อง ต้องลบเมื่อยกเลิก
+ */
+data class SignScan(
+    val photo: Uri,
+    val fromCamera: Boolean,
+    val reading: Boolean = true,
+    val spot: ParkingSpot? = null,
+    val raw: String = "",
+)
+
 /** ข้อความแจ้งสั้นๆ [undo] ถ้ามีจะแสดงปุ่มเลิกทำ */
 data class Message(val id: Long, val text: Int, val undo: (() -> Unit)? = null)
 
@@ -40,6 +55,7 @@ class MainViewModel(
     private val repo: ItemRepository,
     private val settings: AppSettings,
     private val store: AttachmentStore,
+    private val signReader: SignReader,
 ) : ViewModel() {
 
     // ---- การนำทาง ----
@@ -276,6 +292,8 @@ class MainViewModel(
 
     fun newCameraUri(): Uri = store.newCameraUri()
 
+    fun discardCamera(uri: Uri) = store.discardCamera(uri)
+
     /** ไฟล์ที่เพิ่งแนบ รอให้หน้าแก้ไขใส่เป็นบรรทัดในโน้ต (ต้องจำชื่อเดิมไว้) */
     val pendingFiles = MutableStateFlow<Map<String, FileRef>>(emptyMap())
 
@@ -287,6 +305,46 @@ class MainViewModel(
         }
     }
 
+    // ---- ถ่ายรูปป้ายที่จอดรถ ----
+    val signScan = MutableStateFlow<SignScan?>(null)
+
+    /** อ่านป้ายจากรูป [photo] แล้วเปิดแผ่นให้ตรวจ/แก้ก่อนบันทึก */
+    fun scanSign(photo: Uri, fromCamera: Boolean) {
+        signScan.value?.let { if (it.fromCamera && it.photo != photo) store.discardCamera(it.photo) }
+        signScan.value = SignScan(photo, fromCamera)
+        viewModelScope.launch {
+            val text = signReader.read(photo)
+            val current = signScan.value
+            if (current == null || current.photo != photo) return@launch
+            signScan.value = current.copy(
+                reading = false,
+                spot = text?.let { ParkingSign.parse(it.lines) },
+                raw = text?.raw.orEmpty(),
+            )
+        }
+    }
+
+    /** บันทึกเป็นโน้ตใหม่ใน Quick Note พร้อมแนบรูปป้าย */
+    fun saveSignScan(text: String) {
+        val scan = signScan.value ?: return
+        signScan.value = null
+        viewModelScope.launch {
+            val id = repo.add(text, folderId = null, lang = null)
+            if (id == null) {
+                if (scan.fromCamera) store.discardCamera(scan.photo)
+                return@launch
+            }
+            store.import(scan.photo)?.let { repo.addAttachment(id, it) }
+            notify(R.string.toast_saved)
+        }
+    }
+
+    fun cancelSignScan() {
+        val scan = signScan.value ?: return
+        signScan.value = null
+        if (scan.fromCamera) store.discardCamera(scan.photo)
+    }
+
     fun shareUri(stored: String): Uri = store.shareUri(stored)
 
     fun photoFile(name: String): java.io.File = store.file(name)
@@ -295,9 +353,10 @@ class MainViewModel(
         private val repo: ItemRepository,
         private val settings: AppSettings,
         private val store: AttachmentStore,
+        private val signReader: SignReader,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            MainViewModel(repo, settings, store) as T
+            MainViewModel(repo, settings, store, signReader) as T
     }
 }

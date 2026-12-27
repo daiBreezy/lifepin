@@ -78,6 +78,9 @@ class AttachmentStore(context: Context) {
     fun shareUri(name: String): Uri =
         FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file(name))
 
+    /** ลบไฟล์ชั่วคราวของกล้องที่ไม่ได้ใช้ */
+    fun discardCamera(source: Uri) = cleanCamera(source)
+
     private fun cleanCamera(source: Uri) {
         val last = source.lastPathSegment ?: return
         File(cameraDir, last.substringAfterLast('/')).delete()

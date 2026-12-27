@@ -56,6 +56,7 @@ import app.lifepin.ui.components.FloodAnchor
 import app.lifepin.ui.components.LocalFloodAnchor
 import app.lifepin.ui.components.LocalThemeReveal
 import app.lifepin.ui.components.RecordingBackground
+import app.lifepin.ui.components.SignScanSheet
 import app.lifepin.ui.components.ThemeRevealHost
 import app.lifepin.voice.VoiceState
 import app.lifepin.R
@@ -142,6 +143,26 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && photoTarget >= 0) viewModel.attachFile(photoTarget, uri)
     }
+    // ถ่ายรูปป้ายที่จอดรถ: กล้องเปิดทันที ถ้าอยากใช้รูปเก่าเลือกได้จากแผ่นผลลัพธ์
+    var signUri by remember { mutableStateOf<Uri?>(null) }
+    val signCameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = signUri
+        signUri = null
+        if (uri != null) {
+            if (ok) viewModel.scanSign(uri, fromCamera = true) else viewModel.discardCamera(uri)
+        }
+    }
+    val signGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.scanSign(uri, fromCamera = false)
+    }
+    val openSignCamera = {
+        speech.cancel()
+        val uri = viewModel.newCameraUri()
+        signUri = uri
+        signCameraLauncher.launch(uri)
+    }
+    val signScan by viewModel.signScan.collectAsStateWithLifecycle()
+
     val photos = remember {
         PhotoActions(
             camera = { id ->
@@ -213,6 +234,7 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                                         .setData(Uri.fromParts("package", context.packageName, null)),
                                 )
                             },
+                            onScanSign = openSignCamera,
                         )
                         Route.Settings -> SettingsScreen(viewModel)
                         is Route.Note -> NoteScreen(viewModel, r.id, photos.camera, photos.gallery) { id ->
@@ -233,6 +255,16 @@ fun LifePinApp(viewModel: MainViewModel, speech: SpeechController) {
                     }
                 }
             }
+        }
+        signScan?.let { scan ->
+            SignScanSheet(
+                scan = scan,
+                onPickPhoto = {
+                    signGalleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onDismiss = { viewModel.cancelSignScan() },
+                onSave = { viewModel.saveSignScan(it) },
+            )
         }
         message?.let { m ->
             NoticeBar(

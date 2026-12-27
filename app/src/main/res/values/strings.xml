@@ -231,4 +231,19 @@
     <string name="toast_saved">Saved</string>
     <string name="action_close">Close</string>
     <string name="widget_remove_hint">Android doesn\'t let apps remove a widget. Press and hold the LifePin widget on your home screen, then choose Remove.</string>
+    <string name="sign_scan_button">Photo of parking sign</string>
+    <string name="sign_scan_title">Parking sign</string>
+    <string name="sign_scan_reading">Reading the sign…</string>
+    <string name="sign_scan_hint">Where you parked</string>
+    <string name="sign_scan_none">Couldn\'t find a level on the sign. Type it in, or use the text below.</string>
+    <string name="sign_scan_failed">Couldn\'t read any text in this photo.</string>
+    <string name="sign_scan_raw">Text on the sign</string>
+    <string name="sign_scan_use_raw">Use all of it</string>
+    <string name="sign_scan_pick">Choose another photo</string>
+    <string name="action_save">Save</string>
+    <string name="parking_floor">Parked at level %1$s</string>
+    <string name="parking_floor_zone">Parked at level %1$s, zone %2$s</string>
+    <string name="parking_zone">Parked in zone %1$s</string>
+    <string name="parking_roof">Parked on the roof</string>
+    <string name="parking_roof_zone">Parked on the roof, zone %1$s</string>
 </resources>
